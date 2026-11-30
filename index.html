@@ -434,6 +434,7 @@ body.demo-on .demofab{display:none}
 .lgtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:rgba(255,240,226,.08);border:1px solid rgba(255,226,196,.16);margin-bottom:22px}
 .lgtabs button{border:0;background:transparent;color:#CFC6E0;padding:9px 6px;border-radius:9px;font-weight:600;cursor:pointer;font-size:14px}
 .lgtabs button.on{background:rgba(247,189,132,.95);color:#2A1A0C}
+.lg-other{display:block;margin:12px auto 0;border:0;background:none;color:#CFC6E0;font-size:13px;text-decoration:underline;cursor:pointer}.lg-other.hidden{display:none}
 .lgperm{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
 .lgperm li{display:flex;gap:8px;align-items:center;color:#E6DCEA}
 .lgperm li:before{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
@@ -547,22 +548,16 @@ body.lc-on .vbanner{background:rgba(244,162,97,.16);border-color:rgba(244,162,97
   </div>
   <div class="lg-form">
     <form class="lg-card" id="lgForm" autocomplete="off">
-      <div class="lgtabs" role="tablist"><button type="button" role="tab" data-mode="admin" class="on">관리자 로그인</button><button type="button" role="tab" data-mode="viewer">일반 로그인</button></div>
       <div id="lgAdmin">
-        <h2>관리자 로그인</h2>
-        <p class="d">관리자 비밀번호 4자리를 입력해 주세요. 하자 등록·수정, 처리 단계 변경, 엑셀 가져오기를 할 수 있습니다.</p>
+        <h2>담당자 로그인</h2>
+        <p class="d">담당자 비밀번호 4자리를 입력해 주세요. 하자 등록·수정, 처리 단계 변경, 점검 결과 기록을 할 수 있습니다.</p>
         <div class="pin" id="pin">
           <input inputmode="numeric" maxlength="1" aria-label="비밀번호 1번째 자리"><input inputmode="numeric" maxlength="1" aria-label="비밀번호 2번째 자리"><input inputmode="numeric" maxlength="1" aria-label="비밀번호 3번째 자리"><input inputmode="numeric" maxlength="1" aria-label="비밀번호 4번째 자리">
         </div>
         <div class="lgpw hidden" id="lgPwBox"><input type="email" id="lgEmail" autocomplete="username" placeholder="담당자 이메일" aria-label="담당자 이메일"><input type="password" id="lgPw" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호"></div>
         <div class="lg-msg" id="lgMsg"></div>
-        <button class="btn lg-go" type="submit">관리자로 입장 →</button>
-      </div>
-      <div id="lgViewer" class="hidden">
-        <h2>일반 로그인</h2>
-        <p class="d">비밀번호 없이 들어갑니다. 현황, 3D 모델, 하자·부재 목록, 상세도를 볼 수 있고 <b>수정은 할 수 없습니다.</b></p>
-        <ul class="lgperm"><li class="y">현황 · 3D · 상세도 보기</li><li class="y">하자 · 부재 목록 조회, 엑셀 내보내기</li><li class="n">하자 등록 · 수정 · 삭제</li><li class="n">처리 단계 · 점검 결과 변경</li></ul>
-        <button class="btn lg-go lg-go2" type="button" id="lgView">일반 사용자로 입장 →</button>
+        <button class="btn lg-go" type="submit">담당자로 입장 →</button>
+        <button type="button" class="lg-other hidden" id="lgOther">다른 담당자 계정(이메일)으로 로그인</button>
       </div>
       <div class="lg-note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#93A5BE" stroke-width="2" style="flex:none"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>로그인 상태는 이 브라우저 창을 닫을 때까지 유지됩니다.<br>학생 프로젝트 데모이며 학교 공식 서비스가 아닙니다.</span></div>
     </form>
@@ -2360,17 +2355,20 @@ async function sha256(t){ const b = await crypto.subtle.digest('SHA-256', new Te
 const EXT = () => window.HJ_AUTH && window.HJ_AUTH.mode === 'supabase';   // 독립 사이트(Supabase) 모드
 const STAFF_KEY = 'hj-staff-role';
 if (EXT()) {
-  $('#pin').classList.add('hidden'); $('#lgPwBox').classList.remove('hidden');
-  const d = $('#lgAdmin .d'); if (d) d.textContent = '담당자 계정(관리자 · 점검자 · 시공사 · 관리사무소 · 전문기관)으로 로그인합니다. 계정에 등록된 역할에 따라 할 수 있는 작업이 달라집니다.';
-  const t = $('.lgtabs [data-mode=admin]'); if (t) t.textContent = '담당자 로그인'; const h = $('#lgAdmin h2'); if (h) h.textContent = '담당자 로그인'; const g = $('#lgAdmin .lg-go'); if (g) g.textContent = '담당자로 입장 →';
+  $('#lgOther').classList.remove('hidden');
   try { $('#lgEmail').value = (window.HJ_CONFIG && window.HJ_CONFIG.adminEmail) || ''; } catch {}
+  $('#lgOther').onclick = () => { const em = $('#lgPwBox').classList.contains('hidden');
+    $('#pin').classList.toggle('hidden', em); $('#lgPwBox').classList.toggle('hidden', !em); $('#lgMsg').textContent = '';
+    $('#lgAdmin .d').textContent = em ? '담당자 계정(관리자 · 점검자 · 시공사 · 관리사무소 · 전문기관)의 이메일과 비밀번호로 로그인합니다. 계정에 등록된 역할에 따라 할 수 있는 작업이 달라집니다.' : '담당자 비밀번호 4자리를 입력해 주세요. 하자 등록·수정, 처리 단계 변경, 점검 결과 기록을 할 수 있습니다.';
+    $('#lgOther').textContent = em ? '4자리 비밀번호로 로그인' : '다른 담당자 계정(이메일)으로 로그인'; (em ? $('#lgPw') : pins[0]).focus(); };
 }
-function savedRole(){ if (EXT()) { try { if (window.HJ_AUTH.hasSession()) { const r = sessionStorage.getItem(STAFF_KEY); return ROLES[r] && r !== 'viewer' ? r : 'admin'; } if (sessionStorage.getItem(ROLE_KEY) === 'viewer') return 'viewer'; } catch {} return null; }
-  try { if (sessionStorage.getItem(AUTH_KEY) === PASS_HASH) return 'admin'; if (sessionStorage.getItem(ROLE_KEY) === 'viewer') return 'viewer'; } catch {} return null; }
+// 4자리 비밀번호 → Supabase 계정 비밀번호 (Supabase는 6자 이상만 허용하므로 앞에 'hanyang'을 붙여 보냄)
+const PIN_PW = code => 'hanyang' + code;
+function savedRole(){ if (EXT()) { try { if (window.HJ_AUTH.hasSession()) { const r = sessionStorage.getItem(STAFF_KEY); return ROLES[r] && r !== 'viewer' ? r : 'admin'; } } catch {} return null; }
+  try { if (sessionStorage.getItem(AUTH_KEY) === PASS_HASH) return 'admin'; } catch {} return null; }
 const pins = $$('#pin input');
 let lgMode = 'admin';
-function setLgMode(m){ lgMode = m; $$('.lgtabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === m)); $('#lgAdmin').classList.toggle('hidden', m !== 'admin'); $('#lgViewer').classList.toggle('hidden', m !== 'viewer'); if (m === 'admin') setTimeout(() => (EXT() ? ($('#lgEmail').value ? $('#lgPw') : $('#lgEmail')) : pins[0]).focus(), 30); else $('#lgView').focus(); }
-$$('.lgtabs button').forEach(b => b.onclick = () => setLgMode(b.dataset.mode));
+function setLgMode(){ lgMode = 'admin'; setTimeout(() => ($('#lgPwBox').classList.contains('hidden') ? pins[0] : $('#lgPw')).focus(), 30); }
 function enter(role){
   S.role = role;
   try { if (role !== 'viewer') { if (!EXT()) sessionStorage.setItem(AUTH_KEY, PASS_HASH); else sessionStorage.setItem(STAFF_KEY, role); sessionStorage.removeItem(ROLE_KEY); } else { sessionStorage.setItem(ROLE_KEY, 'viewer'); sessionStorage.removeItem(AUTH_KEY); sessionStorage.removeItem(STAFF_KEY); } } catch {}
@@ -2395,13 +2393,20 @@ $('#lgForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (lgMode !== 'admin') { enter('viewer'); return; }
   if (EXT()) {
-    const pw = $('#lgPw').value, em = ($('#lgEmail').value || '').trim(); if (!em || !pw) { $('#lgMsg').textContent = '이메일과 비밀번호를 입력해 주세요.'; return; }
+    const byPin = $('#lgPwBox').classList.contains('hidden');
+    let pw, em;
+    if (byPin) { const code = pins.map(p => p.value).join(''); if (code.length < 4) { $('#lgMsg').textContent = '4자리를 모두 입력해 주세요.'; return; } pw = PIN_PW(code); em = (window.HJ_CONFIG && window.HJ_CONFIG.adminEmail) || ''; }
+    else { pw = $('#lgPw').value; em = ($('#lgEmail').value || '').trim(); if (!em || !pw) { $('#lgMsg').textContent = '이메일과 비밀번호를 입력해 주세요.'; return; } }
     $('#lgMsg').textContent = '확인 중…';
     try { await window.HJ_AUTH.signIn(pw, em); }
-    catch (err) { $('#lgMsg').textContent = '이메일 또는 비밀번호가 맞지 않거나 로그인할 수 없습니다. 다시 입력해 주세요.'; $('#lgPw').select(); return; }
+    catch (err) {
+      if (byPin) { const p = $('#pin'); p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad'); $('#lgMsg').textContent = '비밀번호가 맞지 않거나 로그인할 수 없습니다. 다시 입력해 주세요.'; pins.forEach(x => x.value = ''); pins[0].focus(); }
+      else { $('#lgMsg').textContent = '이메일 또는 비밀번호가 맞지 않거나 로그인할 수 없습니다. 다시 입력해 주세요.'; $('#lgPw').select(); }
+      return; }
+    pins.forEach(x => x.value = '');
     let r = null; try { r = window.HJ_AUTH.role ? await window.HJ_AUTH.role() : 'admin'; } catch { r = null; }
     $('#lgPw').value = '';
-    if (!r || !ROLES[r] || r === 'viewer') { $('#lgMsg').textContent = ''; try { await window.HJ_AUTH.signOut(); } catch {} toast('담당자 역할이 등록되지 않은 계정입니다. 보기 전용으로 들어갑니다. (관리자에게 역할 등록을 요청하세요)'); enter('viewer'); return; }
+    if (!r || !ROLES[r] || r === 'viewer') { try { await window.HJ_AUTH.signOut(); } catch {} $('#lgMsg').textContent = '담당자 역할이 등록되지 않은 계정입니다. 관리자에게 역할 등록을 요청해 주세요.'; return; }
     $('#lgMsg').textContent = ''; enter(r);
     return;
   }
@@ -2411,7 +2416,6 @@ $('#lgForm').addEventListener('submit', async e => {
   if (h === PASS_HASH) { $('#pin').classList.add('ok'); setTimeout(() => { enter('admin'); $('#pin').classList.remove('ok'); }, 380); }
   else { const p = $('#pin'); p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad'); $('#lgMsg').textContent = '비밀번호가 맞지 않습니다. 다시 입력해 주세요.'; pins.forEach(x => x.value = ''); pins[0].focus(); }
 });
-$('#lgView').onclick = () => enter('viewer');
 $('#bLogout').onclick = lock;
 { const r = savedRole(); if (r) enter(r); else { if (EXT()) { S.role = null; $('#login').classList.remove('gone'); document.body.style.overflow = 'hidden'; setLgMode('admin'); } else lock(); } }
 

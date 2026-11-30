@@ -5,6 +5,7 @@
    데이터 구조 (supabase/schema.sql)
    - docs(path, collection, data, updated_at) : members/{eid}, defects/{HJ-id}, inspections/{key}, details/{key}
    - 읽기는 누구나, 쓰기는 담당자로 등록된 계정만 (app_admins = 관리자, app_roles = 점검자·시공사·관리사무소·전문기관) (RLS)
+   - 4자리 담당자 비밀번호: x-hj-pin 헤더로 보내면 서버 함수 hj_pin_ok()가 app_pin 표의 해시와 비교 (비밀번호는 사이트 코드에 없음)
    - 역할별 세부 작업 구분(누가 어느 단계를 바꾸는지)은 사이트 화면에서 적용 — 서버는 '담당자인가'만 확인
    - hj_acquire(): 하자 ID 확보용 짧은 잠금
    - Storage 버킷 hj-photos: 보수 전·후 사진, 상세도 파일 (읽기 공개, 올리기 관리자) */
@@ -20,22 +21,29 @@
   const BUCKET = cfg.bucket || 'hj-photos';
   let resolveReady; const ready = new Promise(r => { resolveReady = r; });
   let sb = null;
+  let PIN = ''; try { PIN = sessionStorage.getItem('hj-pin') || ''; } catch {}   // 4자리 담당자 비밀번호: 요청마다 x-hj-pin 헤더로 보내고, 서버(hj_pin_ok)가 확인
 
   /* ---- 로그인 (index.html이 동기적으로 확인할 수 있도록 먼저 만들어 둠) ---- */
   window.HJ_AUTH = {
     mode: 'supabase',
-    hasSession() { try { const t = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null'); return !!(t && t.access_token); } catch { return false; } },
+    hasSession() { if (PIN) return true; try { const t = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null'); return !!(t && t.access_token); } catch { return false; } },
+    async signInPin(code) {                          // 서버가 비밀번호를 확인해 'admin'을 돌려줄 때만 로그인
+      await ready; PIN = String(code || '');
+      const r = await sb.rpc('hj_role');
+      if (r.error || r.data !== 'admin') { PIN = ''; throw (r.error || new Error('bad pin')); }
+      try { sessionStorage.setItem('hj-pin', PIN); } catch {}
+    },
     async signIn(password, email) {
       await ready;
       const { error } = await sb.auth.signInWithPassword({ email: email || cfg.adminEmail, password });
       if (error) throw error;
     },
     async role() {                                   // 'admin' | 'inspector' | 'contractor' | 'manager' | 'expert' | null
-      await ready; const { data } = await sb.auth.getSession(); if (!data.session) return null;
+      await ready; const { data } = await sb.auth.getSession(); if (!data.session && !PIN) return null;
       const r = await sb.rpc('hj_role'); if (!r.error) return r.data || null;
       const a = await sb.rpc('hj_is_admin'); return !a.error && a.data ? 'admin' : null;   // 예전 스키마(역할 표 없음)
     },
-    async signOut() { await ready; await sb.auth.signOut(); }
+    async signOut() { PIN = ''; try { sessionStorage.removeItem('hj-pin'); } catch {} await ready; await sb.auth.signOut(); }
   };
   window.HJ_BLOB = id => /^https?:/.test(id) ? id : `${cfg.supabaseUrl}/storage/v1/object/public/${BUCKET}/${String(id).split('/').map(encodeURIComponent).join('/')}`;
 
@@ -128,7 +136,7 @@
   const user = {
     async id() { await ready; const { data } = await sb.auth.getSession(); return data.session ? data.session.user.id : localId; },
     async can(what) {
-      await ready; const { data } = await sb.auth.getSession(); if (!data.session) return false;
+      await ready; const { data } = await sb.auth.getSession(); if (!data.session && !PIN) return false;
       let r = await sb.rpc('hj_can_write'); if (r.error) r = await sb.rpc('hj_is_admin');      // 담당자(역할 등록) 계정만 쓰기 가능
       return r.error ? null : !!r.data;
     },
@@ -161,7 +169,8 @@
 
   /* ---- supabase-js 불러오기 + 실시간 구독 ---- */
   import(cfg.supabaseJs || 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm').then(m => {
-    sb = m.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, storageKey: TOKEN_KEY } });
+    const pinFetch = (url, opt = {}) => { if (!PIN) return fetch(url, opt); const h = new Headers(opt.headers || {}); h.set('x-hj-pin', PIN); return fetch(url, { ...opt, headers: h }); };
+    sb = m.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, storageKey: TOKEN_KEY }, global: { fetch: pinFetch } });
     sb.channel('hj-docs').on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, p => {
       if (p.eventType === 'DELETE') applyRow(p.old, true); else applyRow(p.new);
     }).subscribe();

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","web-ifc":"https://cdn.jsdelivr.net/npm/web-ifc@0.0.81/web-ifc-api.js"}}</script>
 <style>
 :root{
   --bg:#F4F3EF; --card:#FFFFFF; --ink:#1B1F24; --ink2:#5A6270; --ink3:#8B929C; --line:#E3E1DA; --line2:#EEEDE8;
@@ -483,6 +483,53 @@ body.demo-on .demofab{display:none}
   .lg-card{padding:24px 20px 20px}
   .pin input{height:58px;font-size:26px}
 }
+
+/* ---- v7: IFC · 생애주기 · 위치 기록 ---- */
+.asof{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:#DDE3EE}
+.asof .al{opacity:.75;margin-right:2px}
+.asof button{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:4px 11px;font:inherit;cursor:pointer;line-height:1.3}
+.asof button:hover{background:rgba(255,255,255,.16)}
+.asof button.on{background:#fff;color:#22264F;border-color:#fff;font-weight:700}
+.asof button small{opacity:.7;font-size:11px}
+.asof input[type=range]{width:150px;accent-color:#F4A261;margin:0 4px}
+.asof .ay{min-width:64px;color:#fff}
+.asof .grow{flex:1}
+.asof .lcb{background:rgba(244,162,97,.18);border-color:rgba(244,162,97,.65)}
+.asof .lcb.on{background:#F4A261;color:#22264F;border-color:#F4A261;font-weight:700}
+.vbanner{display:none;margin:8px 0 0;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#E9EEF7;font-size:12.5px;line-height:1.5}
+.vbanner.show{display:block}
+body.lc-on .vbanner{background:rgba(244,162,97,.16);border-color:rgba(244,162,97,.55);color:#FFE6CC}
+.gk{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:5px;background:#EEF1F6;color:#475569;font-weight:700;vertical-align:1px}
+.gk-point{background:#FDECEC;color:#B42318}.gk-line{background:#FFF1E0;color:#A04B00}.gk-area{background:#F3E8FF;color:#6B2FA8}
+.chip.sm{font-size:11px;padding:0 6px}
+.c-ph{background:#EEF1FB;color:#33427A}
+.c-virt{background:#FFF1DF;color:#8A4B00}
+.chip.pr-긴급{background:#D93A35;color:#fff}.chip.pr-우선{background:#FCEBEA;color:#B42318}.chip.pr-일반{background:#EEF2F7;color:#3E5876}.chip.pr-관찰{background:#F1F5EA;color:#466024}
+.prev.virt{background:#FFF6E8;border-color:#F3D3A8;color:#7A4A12;margin-bottom:10px}
+.prev.asof{background:#EEF4FF;border-color:#C5D6F5;color:#24467D;margin-bottom:10px}
+.mtab{width:100%;border-collapse:collapse;font-size:12.5px}
+.mtab th,.mtab td{border-bottom:1px solid var(--line2);padding:5px 6px;text-align:left}
+.mtab th{color:var(--ink3);font-weight:600}
+.mchg{display:inline-block;margin-right:8px;font-weight:700;color:#3E5876}.mchg.up{color:#B42318}
+.flist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.flist li{border:1px solid var(--line2);border-radius:8px;padding:7px 10px;font-size:13px}
+.fr{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:0 7px;margin-right:6px}
+.f-ok{background:#E6F4EC;color:#2B7A49}.f-watch{background:#FFF6D6;color:#8A6A00}.f-bad{background:#FCEBEA;color:#B42318}
+.geomf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:1px dashed #C9D3E3;border-radius:10px;background:#F8FAFD}
+.geomf .gl{width:100%;font-size:13px;font-weight:600}
+.geomf .gi{font-size:12.5px;color:var(--ink2)}
+.seg.sm button{padding:4px 10px;font-size:12.5px}
+.pickbar{position:absolute;left:12px;right:12px;top:12px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.97);box-shadow:0 6px 24px rgba(20,30,60,.18);border:1px solid #C5D6F5;font-size:13px}
+.pickbar.hidden{display:none}
+.pickbar b{color:#2357B5}
+.pickbar .ph{color:var(--ink3)}
+.pickbar .pc{font-weight:700;color:#24467D}
+.pickbar .pb{margin-left:auto;display:flex;gap:6px}
+.pickbar button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;font:inherit}
+.pickbar button.pri{background:#2357B5;border-color:#2357B5;color:#fff}
+.pickbar button:disabled{opacity:.45;cursor:default}
+.lcbox .pvsw{flex-wrap:wrap}
+@media (max-width:760px){.asof input[type=range]{width:100px}.asof .grow{display:none}.pickbar .pb{margin-left:0}}
 </style>
 <script src="config.js"></script>
 <script src="hj-backend.js"></script>
@@ -492,10 +539,10 @@ body.demo-on .demofab{display:none}
   <div class="lg-left">
     <div class="lg-top"><img class="emb" src="hy_emblem_w.png" alt="한양대학교 엠블럼"><div class="nm"><b>한양빌딩 하자관리</b><small>한양대학교 ERICA · BIM 유지관리</small></div></div>
     <div class="lg-hero">
-      <div class="eb">BIM 유지관리 · 하자 정보 관리 시스템</div>
+      <div class="eb">IFC 기반 생애주기 하자·손상 유지관리</div>
       <h1>한양빌딩</h1>
-      <p>Revit 부재 ID와 하자관리표를 하나로 연결해, 각 부재의 하자 위치와 공법 상세도, 보수 진행 상황을 한 화면에서 관리합니다.</p>
-      <div class="lg-stats"><span><small>규모</small><b>지상 7층</b></span><span><small>외곽 치수</small><b>36 × 18 m</b></span><span><small>관리 부재</small><b>98개</b></span></div>
+      <p>IFC 모델 위에 하자·손상의 위치와 범위를 기록하고, 준공부터 운영·노후화까지 점검·보수 이력을 쌓아 관리합니다.</p>
+      <div class="lg-stats"><span><small>규모</small><b>지상 7층</b></span><span><small>외곽 치수</small><b>36 × 18 m</b></span><span><small>관리 부재</small><b>120개</b></span></div>
     </div>
   </div>
   <div class="lg-form">
@@ -507,7 +554,7 @@ body.demo-on .demofab{display:none}
         <div class="pin" id="pin">
           <input inputmode="numeric" maxlength="1" aria-label="비밀번호 1번째 자리"><input inputmode="numeric" maxlength="1" aria-label="비밀번호 2번째 자리"><input inputmode="numeric" maxlength="1" aria-label="비밀번호 3번째 자리"><input inputmode="numeric" maxlength="1" aria-label="비밀번호 4번째 자리">
         </div>
-        <div class="lgpw hidden" id="lgPwBox"><input type="password" id="lgPw" autocomplete="current-password" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호"></div>
+        <div class="lgpw hidden" id="lgPwBox"><input type="email" id="lgEmail" autocomplete="username" placeholder="담당자 이메일" aria-label="담당자 이메일"><input type="password" id="lgPw" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호"></div>
         <div class="lg-msg" id="lgMsg"></div>
         <button class="btn lg-go" type="submit">관리자로 입장 →</button>
       </div>
@@ -541,11 +588,13 @@ body.demo-on .demofab{display:none}
     <div>
       <h1>한양빌딩 유지관리 현황</h1>
       <div class="meta"><span>규모 <b>지상 7층</b></span><span>외곽 <b>36 × 18 m</b></span><span>관리 부재 <b id="hCnt">–</b></span><span id="hUpd"></span></div>
+      <div class="asof" id="asOf"></div>
+      <div class="vbanner" id="vbanner"></div>
     </div>
     <div class="health">
       <div class="row"><span>부재 상태 분포</span><span id="hPct"></span></div>
       <div class="hbar" id="hBar"></div>
-      <div class="hleg"><span><i class="dot" style="background:#E5534B"></i>하자 발생</span><span><i class="dot" style="background:#F2C200"></i>유사 하자 점검 대상</span><span><i class="dot" style="background:#3FAE6A"></i>보수 완료(검증 대기)</span><span><i class="dot" style="background:#9FB7D3"></i>기본색 (하자 없음·이상 없음·검증 완료)</span></div>
+      <div class="hleg"><span><i class="dot" style="background:#E5534B"></i>하자 발생</span><span><i class="dot" style="background:#F2C200"></i>유사 하자 점검 대상</span><span><i class="dot" style="background:#3FAE6A"></i>보수 완료·후속 점검</span><span><i class="dot" style="background:#9FB7D3"></i>기본색 (하자 없음·이상 없음·종결)</span></div>
     </div>
   </div>
 </header>
@@ -561,13 +610,13 @@ body.demo-on .demofab{display:none}
     <div class="grid2">
       <div class="panel v3dp">
         <div class="ph">
-          <div><h3>3D 모델 <span class="tag" id="tagCnt">관리 부재</span></h3><div class="sub">드래그 회전 · 휠 확대 · 오른쪽 드래그 이동 · 부재를 누르면 상세 정보</div></div>
+          <div><h3>IFC 3D 모델 <span class="tag" id="tagCnt">관리 부재</span></h3><div class="sub">드래그 회전 · 휠 확대 · 오른쪽 드래그 이동 · 부재나 점·선·면 표시를 누르면 상세 정보</div></div>
         </div>
         <div class="fl" id="flChips">
           <button data-f="all" class="on">전체</button><button data-f="0">1F</button><button data-f="1">2F</button><button data-f="2">3F</button><button data-f="3">4F</button><button data-f="4">5F</button><button data-f="5">6F</button><button data-f="6">7F</button><button data-f="7">지붕</button>
           <span class="grow"></span><button data-focus title="선택한 부재로 카메라 이동">◎ 선택 부재로</button><button data-home title="처음 시점으로">⟲ 시점 초기화</button>
         </div>
-        <div class="v3dwrap"><div id="v3d"></div><div class="v3dbadge" id="v3dBadge"></div><div class="v3dleg" id="v3dLeg" title="누르면 해당 상태만 강조"><button data-iso="def"><i style="background:#E5534B"></i>하자 발생</button><button data-iso="sim"><i style="background:#F2C200"></i>유사 하자 점검 대상</button><button data-iso="done"><i style="background:#3FAE6A"></i>보수 완료(검증 대기)</button><button data-iso="ok"><i style="background:#BFD0E2"></i>기본색 (하자 없음·이상 없음·검증 완료)</button><span class="lg-g"><i></i>선택 외 부재(반투명)</span><span class="lg-x"><i></i>하자 윤곽(가려져도 표시)</span></div><div class="v3dtip" id="v3dTip"></div><div class="v3dmsg" id="v3dMsg">3D 모델을 불러오는 중…</div></div>
+        <div class="v3dwrap"><div id="v3d"></div><div class="v3dbadge" id="v3dBadge"></div><div class="v3dleg" id="v3dLeg" title="누르면 해당 상태만 강조"><button data-iso="def"><i style="background:#E5534B"></i>하자 발생</button><button data-iso="sim"><i style="background:#F2C200"></i>유사 하자 점검 대상</button><button data-iso="done"><i style="background:#3FAE6A"></i>보수 완료·후속 점검</button><button data-iso="ok"><i style="background:#BFD0E2"></i>기본색 (하자 없음·이상 없음·종결)</button><span class="lg-g"><i></i>선택 외 부재(반투명)</span><span class="lg-x"><i></i>하자 윤곽(가려져도 표시)</span></div><div class="v3dtip" id="v3dTip"></div><div class="v3dmsg" id="v3dMsg">IFC 모델을 불러오는 중…</div></div>
       </div>
       <div class="stack">
         <div class="panel">
@@ -586,9 +635,10 @@ body.demo-on .demofab{display:none}
   <section id="v-defects" class="hidden">
     <div class="tbar">
       <div class="seg" id="fdStatus">
-        <button data-s="open" class="on">진행 중</button><button data-s="접수">접수</button><button data-s="하자 확인">하자 확인</button><button data-s="보수 진행">보수 진행</button><button data-s="보수 완료">보수 완료</button><button data-s="검증 완료">검증 완료</button><button data-s="done">완료 전체</button><button data-s="all">전체</button>
+        <button data-s="open" class="on">진행 중</button><button data-s="등록">등록</button><button data-s="확인">확인</button><button data-s="보수">보수</button><button data-s="후속 점검">후속 점검</button><button data-s="종결">종결</button><button data-s="done">후속 점검·종결</button><button data-s="all">전체</button>
       </div>
-      <select class="f" id="fdCat"><option value="">부재 전체</option><option>커튼월</option><option>파라펫</option><option>창호</option></select>
+      <select class="f" id="fdCat"><option value="">부재 전체</option><option>커튼월</option><option>파라펫</option><option>창호</option><option>외벽</option><option>옥상</option></select>
+      <select class="f" id="fdPhase"><option value="">단계 전체</option><option>1차 준공</option><option>2차 운영</option><option>3차 노후화</option></select>
       <span class="grow"></span>
       <input class="search" id="fdQ" placeholder="하자 ID, 위치, 내용 검색">
     </div>
@@ -603,9 +653,9 @@ body.demo-on .demofab{display:none}
   <section id="v-members" class="hidden">
     <div class="tbar">
       <div class="seg" id="fmState">
-        <button data-s="" class="on">전체</button><button data-s="def">하자 발생</button><button data-s="sim">유사 하자 점검 대상</button><button data-s="done">보수 완료</button><button data-s="ver">검증 완료</button><button data-s="chk">이상 없음 확인</button><button data-s="ok">등록 하자 없음</button>
+        <button data-s="" class="on">전체</button><button data-s="def">하자 발생</button><button data-s="sim">유사 하자 점검 대상</button><button data-s="done">보수 완료·후속 점검</button><button data-s="ver">종결</button><button data-s="chk">이상 없음 확인</button><button data-s="ok">등록 하자 없음</button>
       </div>
-      <select class="f" id="fmCat"><option value="">부재 전체</option><option>커튼월</option><option>파라펫</option><option>창호</option></select>
+      <select class="f" id="fmCat"><option value="">부재 전체</option><option>커튼월</option><option>파라펫</option><option>창호</option><option>외벽</option><option>옥상</option></select>
       <select class="f" id="fmFloor"><option value="">층 전체</option></select>
       <span class="grow"></span>
       <input class="search" id="fmQ" placeholder="Mark, Element ID, 유형 검색">
@@ -628,7 +678,7 @@ body.demo-on .demofab{display:none}
 <!-- defect form -->
 <div class="modal" id="mForm">
   <div class="mbox">
-    <div class="mh"><h2 id="fTitle">하자 접수</h2><button class="x" data-close>×</button></div>
+    <div class="mh"><h2 id="fTitle">하자 등록</h2><button class="x" data-close>×</button></div>
     <div class="mb">
       <form class="form" id="form" autocomplete="off">
         <label class="full">하자 발생 부재 (Mark · 층 · Element ID)
@@ -636,17 +686,26 @@ body.demo-on .demofab{display:none}
         </label>
         <label>하자 유형
           <select name="type" required>
-            <option>누수</option><option>실링 탈락</option><option>균열</option><option>균열·함수</option><option>결로</option><option>변형</option><option>부식</option><option>파손</option><option>기타</option>
+            <optgroup label="시공·사용 중 하자"><option>누수</option><option>실링 불량</option><option>실링 탈락</option><option>균열·함수</option><option>결로</option><option>방수 손상</option><option>마감 불량</option><option>미시공·오시공</option><option>단열 결손 의심</option><option>변형</option><option>부식</option><option>파손</option></optgroup>
+            <optgroup label="노후 손상"><option>균열</option><option>박리</option><option>박락</option><option>철근 부식</option><option>외장재 손상</option></optgroup>
+            <option>기타</option>
           </select>
         </label>
         <label>발생일<input type="date" name="date" required></label>
+        <label>생애주기 단계 <span class="hint">대표 활용 시점</span>
+          <select name="phase"><option>1차 준공</option><option>2차 운영</option><option>3차 노후화</option></select>
+        </label>
+        <label>점검자·기관 <span class="hint">선택</span><input name="inspector" placeholder="예: 입주 전 하자점검 업체, 관리사무소"></label>
+        <div class="full geomf"><div class="gl">위치·범위 표현 <span class="hint">모델 좌표(XYZ)로 저장 · 부재는 부재 전체 색으로만 표시</span></div>
+          <div class="seg sm" id="fKind"><button type="button" data-k="element">부재</button><button type="button" data-k="point">점</button><button type="button" data-k="line">선</button><button type="button" data-k="area">면</button></div>
+          <button type="button" class="btn sm" id="fPick">3D에서 위치 지정</button><span class="gi" id="fGeo"></span></div>
         <label class="full">발생 위치 (하자 부위) <span class="hint">벽 속 레이어(방수층, 단열재 등)는 Revit 재료 이름과 맞추면 Dynamo가 해당 레이어만 표시합니다</span>
           <input name="part" placeholder="예: 실링 / 방수층, 단열재" required>
           <div class="tags" id="partTags"></div>
         </label>
         <label class="full">하자 내용<textarea name="desc" placeholder="예: 하부 수평 멀리언 실링 탈락, 실내측 누수 흔적" required></textarea></label>
         <label id="stField">처리 상태
-          <select name="status"><option>접수</option><option>하자 확인</option></select>
+          <select name="status"><option>등록</option><option>확인</option></select>
         </label>
         <label>담당·업체 <span class="hint">선택</span><input name="owner" placeholder="예: OO커튼월 A/S팀"></label>
         <label class="full" id="photoField">하자 사진 (보수 전) <span class="hint">여러 장 선택 가능 · 저장 시 올라갑니다</span>
@@ -664,8 +723,8 @@ body.demo-on .demofab{display:none}
   <div class="mbox">
     <div class="mh"><h2>엑셀 가져오기</h2><button class="x" data-close>×</button></div>
     <div class="mb">
-      <p style="margin:0 0 6px;color:var(--ink2)">‘하자관리표’ 시트(Element ID · 부재 위치 · 하자 ID 열)를 읽어 <b>부재 정보를 갱신</b>하고, 사이트에 없는 하자 ID는 <b>새 하자(접수)</b>로 등록합니다. 이미 있는 하자는 바꾸지 않습니다.</p>
-      <p class="hint" style="margin:0 0 10px;font-size:12.5px">백업·복원 기능이 아닙니다. 하자 처리 이력, 사진, 보수·검증 기록, 유사 부재 점검 기록은 엑셀에서 되살리지 않습니다.</p>
+      <p style="margin:0 0 6px;color:var(--ink2)">‘하자관리표’ 시트(Element ID · 부재 위치 · 하자 ID 열)를 읽어 <b>부재 정보를 갱신</b>하고, 사이트에 없는 하자 ID는 <b>새 하자(등록)</b>로 등록합니다. 이미 있는 하자는 바꾸지 않습니다.</p>
+      <p class="hint" style="margin:0 0 10px;font-size:12.5px">백업·복원 기능이 아닙니다. 하자 처리 이력, 사진, 보수·후속 점검 기록, 유사 부재 점검 기록은 엑셀에서 되살리지 않습니다.</p>
       <input type="file" id="impFile" accept=".xlsx,.xlsm,.xls">
       <div id="impPrev" style="margin-top:12px"></div>
       <div class="err" id="impErr"></div>
@@ -680,6 +739,15 @@ body.demo-on .demofab{display:none}
     <div class="mh"><h2 id="rsT">사유 입력</h2><button class="x" data-close>×</button></div>
     <div class="mb"><p id="rsD" class="hint" style="margin:0 0 10px;font-size:13px"></p><textarea id="rsI" class="f" style="width:100%;min-height:80px"></textarea><div class="err" id="rsErr"></div></div>
     <div class="mf"><button class="btn" data-close>취소</button><button class="btn pri" id="rsOk">확인</button></div>
+  </div>
+</div>
+
+<!-- quick input modal -->
+<div class="modal" id="mQuick">
+  <div class="mbox" style="width:min(520px,100%)">
+    <div class="mh"><h2 id="qkT">입력</h2><button class="x" data-close>×</button></div>
+    <div class="mb"><p id="qkD" class="hint" style="margin:0 0 10px;font-size:13px"></p><form class="form" id="qkF" autocomplete="off" onsubmit="return false"></form><div class="err" id="qkErr"></div></div>
+    <div class="mf"><button class="btn" data-close>취소</button><button class="btn pri" id="qkOk">저장</button></div>
   </div>
 </div>
 
@@ -711,22 +779,29 @@ body.demo-on .demofab{display:none}
 
 <!-- link modal -->
 <div class="modal" id="mLink">
-  <div class="mbox" style="width:min(920px,100%)">
-    <div class="mh"><h2>BIM 데이터 연계 구조</h2><button class="x" data-close>×</button></div>
+  <div class="mbox" style="width:min(940px,100%)">
+    <div class="mh"><h2>IFC 기반 데이터 연계 구조</h2><button class="x" data-close>×</button></div>
     <div class="mb">
-      <p class="lkLead">이 사이트와 Revit은 <b>자동으로 동기화되지 않습니다.</b> Revit Element ID를 공통 키로, <b>엑셀 하자관리표 파일</b>을 주고받는 방식으로 연계합니다. 아래 화살표의 각 단계는 사람이 실행합니다.</p>
+      <p class="lkLead">Revit 준공 모델을 <b>IFC 파일</b>로 내보내 이 사이트가 그대로 읽어 3D로 보여 주고, 점검·보수·손상 기록은 <b>별도 관리 데이터베이스</b>에 쌓습니다. 부재는 <b>IFC GlobalId ↔ Revit Element ID</b>로 짝지어 관리하며, 모델 버전이 바뀌어도 기록이 부재에 남도록 합니다. 각 단계는 사람이 실행하며 자동 동기화가 아닙니다.</p>
       <div class="lkFlow">
-        <div class="lkN"><b>Revit 모델</b><small>부재 · Element ID · Mark<br>공유 매개변수: 하자 상태, 하자 ID, 하자 유형, 하자 부위, 하자 내용, 점검일, 상세도 번호, 시방 코드, 상세정보 URL<br>필터: 상태별 색 표시</small></div>
-        <div class="lkA"><span>① 일람표로 Element ID·Mark 추출</span><i>→</i></div>
-        <div class="lkN"><b>엑셀 하자관리표</b><small>Element ID 기준 한 행 = 한 부재<br>하자 발생 여부 · 관리 상태 · 하자 정보</small></div>
-        <div class="lkA"><span>② 사이트 ‘엑셀 가져오기’</span><i>→</i></div>
-        <div class="lkN hl"><b>하자관리 사이트</b><small>부재·하자·점검 기록 저장<br>3D 상태 색 · 처리 단계 · 이력</small></div>
+        <div class="lkN"><b>Revit · 준공 BIM</b><small>형상 · 부재 ID(Element ID · Mark) · 상세정보<br>하자 공유 매개변수 · 상태별 필터 색</small></div>
+        <div class="lkA"><span>① IFC 내보내기</span><i>→</i></div>
+        <div class="lkN"><b>IFC 모델 + 웹 뷰어</b><small>위치 선택 · 좌표(XYZ) · 형상 표현<br>부재 · 점 · 선 · 면 표시</small></div>
+        <div class="lkA"><span>② 기록 연결</span><i>→</i></div>
+        <div class="lkN hl"><b>웹 데이터베이스</b><small>점검 · 보수 · 손상 · 사진 · 측정값<br>생애주기 단계 · 연도별 이력</small></div>
       </div>
-      <div class="lkBack"><span>③ 사이트 ‘엑셀 내보내기’ → ④ Revit에서 Dynamo 그래프 실행 (File Path → 시트 이름 → Python → Watch) → Element ID로 부재를 찾아 매개변수 입력 → ⑤ Revit 필터가 관리 상태 값으로 색 표시</span></div>
+      <div class="lkBack"><span>③ 사이트 ‘엑셀 내보내기’ → ④ Revit에서 Dynamo 그래프 실행 → Element ID로 부재를 찾아 하자 매개변수 입력 → ⑤ Revit 필터가 관리 상태로 색 표시 (모델 쪽 부재 정보 갱신용)</span></div>
       <div class="lkGrid">
-        <div><h4>열 ↔ Revit 매개변수</h4><table class="lkT"><tr><th>엑셀 열</th><th>Revit</th></tr><tr><td>Element ID</td><td>부재 찾기 (키)</td></tr><tr><td>관리 상태</td><td>하자 상태</td></tr><tr><td>하자 ID · 하자 유형 · 하자 부위 · 하자 내용 · 점검일</td><td>같은 이름 매개변수</td></tr><tr><td>상세도 번호 · 시방 코드 · 상세정보 URL</td><td>같은 이름 매개변수</td></tr><tr><td>UniqueId · 재료 · 보수 상태 · 유사 점검 상태</td><td>참고용 (Dynamo는 사용 안 함)</td></tr></table></div>
-        <div><h4>현재 데이터</h4><div id="lkStats"></div>
-          <ul class="lkNote"><li>관리부재 98개(커튼월 35 · 파라펫 8 · 창호 55)는 Revit 모델 ‘한양빌딩_하자관리.rvt’의 Element ID · UniqueId와 연결되어 있습니다.</li><li>Revit UniqueId와 IFC GlobalId는 서로 다른 속성으로 따로 보관합니다. IFC GlobalId는 아직 추출하지 않았으며, 값을 임의로 만들지 않습니다.</li><li>Dynamo(v4)는 Element ID로 부재를 찾은 뒤 UniqueId·Mark가 맞는지 확인하고, 하나라도 맞지 않거나 중복·없는 부재가 있으면 아무것도 쓰지 않고 목록만 보여 줍니다. 엑셀에 있는 빈 칸은 Revit 값도 비웁니다.</li><li>Revit 필터: 하자 발생(빨강) · 유사 하자 점검 대상(노랑) · 보수 완료(초록) · 그 밖의 값(투명). 뷰 ‘하자관리 3D’, ‘하자위치 3D (투명)’, 하자별 3D 뷰 2개와 일람표 2개가 모델에 있습니다.</li></ul></div>
+        <div><h4>데이터 항목</h4><table class="lkT"><tr><th>항목</th><th>관리 원칙</th></tr>
+          <tr><td>하자 ID</td><td>HJ-연도-번호 (개별 하자 식별)</td></tr>
+          <tr><td>부재 식별자</td><td>Mark(예: CW-5F-03) · IFC GlobalId · Revit Element ID 매핑</td></tr>
+          <tr><td>위치 · 범위</td><td>IFC 모델 좌표 XYZ(m) · 점 · 선 · 면 또는 부재 선택</td></tr>
+          <tr><td>상세정보</td><td>상세도 · 시방 코드 · 재료</td></tr>
+          <tr><td>점검 이력</td><td>발생일 · 점검자 · 사진 · 측정값 (덮어쓰지 않고 누적)</td></tr>
+          <tr><td>보수 이력</td><td>착수일 · 보수일 · 방법 · 전후 사진 · 후속 점검 결과</td></tr>
+          <tr><td>상태 · 연계</td><td>등록 / 확인 / 보수 / 후속 점검 / 종결, 유사 부재 점검</td></tr></table></div>
+        <div><h4>현재 데이터</h4><div id="lkStats"></div><div id="lkIfc"></div>
+          <ul class="lkNote"><li>좌표의 정확도는 현장 측정과 준공 모델의 정합성에 따릅니다. 모델에 없는 내부 방수·단열 정보는 상세도로 연결합니다.</li><li>부재 교체·증축으로 모델이 바뀌면 IFC 파일을 다시 내보내고, GlobalId로 기존 기록을 이어 붙입니다.</li><li>안전진단 판단이나 손상 자동 판별은 하지 않습니다. 전문기관의 점검 결과를 기록·조회합니다.</li></ul></div>
       </div>
     </div>
   </div>
@@ -743,18 +818,20 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 
 /* =====================================================================
    상태 정의
-   - 하자(defect) 처리 단계: 접수 → 하자 확인 → 보수 진행 → 보수 완료 → 검증 완료
+   - 하자(defect) 처리 단계: 등록 → 확인 → 보수 → 후속 점검 → 종결 (예전 이름 접수/하자 확인/보수 진행/보수 완료/검증 완료는 읽을 때 새 이름으로 바꿔 봄)
+   - 후속 점검: 보수 뒤 우천 등 조건에서 재발 여부를 확인하는 단계. 확인 기록(follows)을 쌓고, 재발이 없으면 종결, 재발이면 보수로 되돌림
    - 유사 부재 점검(inspection, 하자 1건 × 같은 유형 부재 1개 = 작업 1개, 기록 키 inspections/{하자ID}~{ElementID}):
      점검 대상 → 점검 진행 → 점검 완료(이상 없음) | 점검 결과 하자 확인(→ 하자 등록으로 종료) | 점검 취소(사유 필수)
      원인 하자의 보수·검증과 관계없이 위 결과가 입력될 때까지 작업이 남음
-   - 부재 상태(3D 색): def 하자 발생 / sim 유사 하자 점검 대상(남은 점검 작업 있음) / done 보수 완료 / chk 이상 없음 확인 / ok 등록 하자 없음
+   - 부재 상태(3D 색): def 하자 발생 / sim 유사 하자 점검 대상(남은 점검 작업 있음) / done 보수 완료·후속 점검 / ver 종결 / chk 이상 없음 확인 / ok 등록 하자 없음
    ===================================================================== */
-const DSTEPS = ['접수', '하자 확인', '보수 진행', '보수 완료', '검증 완료'];
-const OPEN_ST = new Set(['접수', '하자 확인', '보수 진행']);
-const normSt = s => DSTEPS.includes(s) ? s : '접수';
+const DSTEPS = ['등록', '확인', '보수', '후속 점검', '종결'];
+const OPEN_ST = new Set(['등록', '확인', '보수']);
+const OLD_ST = { '접수': '등록', '하자 확인': '확인', '보수 진행': '보수', '보수 완료': '후속 점검', '검증 완료': '종결' };
+const normSt = s => DSTEPS.includes(s) ? s : (OLD_ST[s] || '등록');
 const OPEN = d => OPEN_ST.has(normSt(d.status));
 const DONE = d => !OPEN(d);
-const repairLabel = s => { s = normSt(s); return s === '접수' || s === '하자 확인' ? '보수 대기' : s; };
+const repairLabel = s => { s = normSt(s); return s === '등록' || s === '확인' ? '보수 대기' : s === '보수' ? '보수 중' : s === '후속 점검' ? '보수 완료 · 재발 확인 중' : '종결'; };
 /* 유사 부재 점검: 하자 1건 × 같은 유형 부재 1개 = 점검 작업 1개. 하자 처리 상태와 별도로 진행되는 병행 작업 */
 const INS = ['점검 대상', '점검 진행', '점검 완료(이상 없음)', '점검 결과 하자 확인'];
 const INS_ALL = [...INS, '점검 취소'];
@@ -764,30 +841,64 @@ const insOpen = (status, rec) => status === '점검 대상' || status === '점�
 const ST = {
   def:  { label: '하자 발생',            short: '하자 발생',  color: '#D93A35', stroke: '#A82A26', chip: 'c-def'  },
   sim:  { label: '유사 하자 점검 대상',  short: '점검 대상',  color: '#F2C200', stroke: '#B08C00', chip: 'c-rep'  },
-  done: { label: '보수 완료(검증 대기)',  short: '보수 완료',  color: '#3FAE6A', stroke: '#2B7A49', chip: 'c-done' },
-  ver:  { label: '검증 완료',            short: '검증 완료',  color: '#C9D6E5', stroke: '#8FA3BC', chip: 'c-ver'  },
+  done: { label: '보수 완료 · 후속 점검', short: '후속 점검',  color: '#3FAE6A', stroke: '#2B7A49', chip: 'c-done' },
+  ver:  { label: '종결',            short: '종결',  color: '#C9D6E5', stroke: '#8FA3BC', chip: 'c-ver'  },
   chk:  { label: '이상 없음 확인',       short: '이상 없음',  color: '#C9D6E5', stroke: '#8FA3BC', chip: 'c-chk'  },
   ok:   { label: '등록 하자 없음',       short: '하자 없음',  color: '#C9D6E5', stroke: '#8FA3BC', chip: 'c-ok'   },
 };
 const ST_KEYS = ['def', 'sim', 'done', 'ver', 'chk', 'ok'];
 /* 하자 유형별로 함께 점검할 상세도 구성요소 (일반 기준, 하자 부위 입력값과 별도로 주황 점선 표시) */
 const TYPE_HINT = {
-  '누수': ['실링', '가스켓', '물끊기', '방수층'], '실링 탈락': ['실링'], '균열': ['콘크리트', '유리', '방수층'],
+  '누수': ['실링', '가스켓', '물끊기', '방수층'], '실링 탈락': ['실링'], '균열': ['콘크리트', '마감재', '유리', '방수층'],
   '균열·함수': ['방수층', '단열재'], '결로': ['유리', '단열', '패널'], '변형': ['멀리언', '트랜섬', '프레임', '앵커'],
   '부식': ['앵커', '두겁', '프레임', '하드웨어'], '파손': ['유리', '패널', '하드웨어'], '기타': [],
+  '실링 불량': ['실링', '가스켓'], '방수 손상': ['방수층', '보호층', '단열재'], '마감 불량': ['방수층', '두겁', '실링', '마감재'], '미시공·오시공': [], '단열 결손 의심': ['단열재', '단열', '패널'],
+  '박리': ['마감재', '콘크리트'], '박락': ['마감재', '콘크리트', '철근'], '철근 부식': ['철근', '콘크리트'], '외장재 손상': ['마감재', '패널', '앵커'],
 };
 
 /* ---------- state ---------- */
-const S = { members: new Map(), defects: new Map(), insp: new Map(), details: new Map(), loadedM: false, loadedD: false, loadedI: false,
+const S = { members: new Map(), defects: new Map(), insp: new Map(), details: new Map(), loadedM: false, loadedD: false, loadedI: false, asOf: null,
   canWrite: undefined, me: null, names: {}, db: null, assets: null, downloads: null, user: null,
   sel: null, drawer: null, detailMode: '', iso: null, model: null, role: null };
 const FLOORS = ['1F','2F','3F','4F','5F','6F','7F','지붕'];
 /* 편집 가능 = 관리자 로그인 + 저장소 쓰기 권한 */
 /* 예시 보기(‘만약 보수가 된다면’): 실제 데이터는 그대로 두고 화면에서만 보수 후 상태를 보여 줌 */
-const PV = { on: false, real: null, realInsp: null, scope: 'one', ins: false, stage: '보수 완료' };
+const PV = { on: false, real: null, realInsp: null, scope: 'one', ins: false, stage: '후속 점검' };
 /* 쓰기 권한: undefined=확인 중(잠금), true=가능, false=불가(잠금), null=플랫폼이 알려 주지 않음 → 입력은 열고, 저장이 거부되면 읽기 전용으로 전환.
    PIN은 화면 잠금일 뿐 서버 보안이 아니며, 실제 쓰기 허용 여부는 호스팅 플랫폼의 공유 권한이 정함 */
-const canEdit = () => S.role === 'admin' && S.canWrite !== false && S.canWrite !== undefined && !!S.db && !PV.on;
+/* 역할: 관리자 / 점검자 / 시공사 / 관리사무소 / 전문기관 / 일반(보기). 화면에서 할 수 있는 일을 나눔.
+   서버(Supabase)는 등록된 담당자 계정만 쓰기를 허용하고, 역할별 세부 구분은 이 화면에서 적용 (서버 보안으로 설명하지 않음) */
+const ROLES = { admin: '관리자', inspector: '점검자', contractor: '시공사', manager: '관리사무소', expert: '전문기관', viewer: '일반 · 보기 전용' };
+const CAN = {
+  register: ['admin', 'inspector', 'manager', 'expert'],      // 하자·손상 등록, 정보 수정, 위치 지정
+  confirm:  ['admin', 'inspector', 'manager', 'expert'],      // 확인 단계 (원인·우선순위·조치 필요성)
+  repair:   ['admin', 'contractor', 'manager'],               // 보수 착수, 보수 결과(후속 점검 단계로)
+  follow:   ['admin', 'manager', 'contractor', 'inspector'],  // 후속 점검 결과 기록
+  close:    ['admin', 'manager'],                             // 종결, 관리주체 인계
+  back:     ['admin', 'manager'],                             // 이전 단계로 되돌리기
+  measure:  ['admin', 'inspector', 'expert', 'manager'],      // 측정값 기록 (균열 폭·길이 등)
+  ins:      ['admin', 'inspector', 'manager'],                // 유사 부재 점검 결과
+  photo:    ['admin', 'inspector', 'contractor', 'manager', 'expert'],
+  detail:   ['admin', 'manager'],                             // 상세도 등록
+  import:   ['admin'], delete: ['admin'], ifc: ['admin'],
+};
+const STAGE_CAN = { '등록': 'register', '확인': 'confirm', '보수': 'repair', '후속 점검': 'repair', '종결': 'close' };
+/* 조회 시점(연도별 보기)·생애주기 시연(가상 데이터)일 때는 저장하지 않음 */
+const LC = { on: false, defects: new Map(), insp: new Map() };
+const RAW = { defects: new Map(), insp: new Map() };
+const canEdit = () => !!S.role && S.role !== 'viewer' && S.canWrite !== false && S.canWrite !== undefined && !!S.db && !PV.on && !S.asOf && !LC.on;
+const can = a => canEdit() && (CAN[a] || []).includes(S.role);
+const roleName = r => ROLES[r] || '';
+const whyNot = a => !S.role || S.role === 'viewer' ? '일반 로그인은 보기 전용입니다. 담당자 계정으로 로그인해 주세요' : LC.on ? '생애주기 시연(가상 데이터)에서는 저장하지 않습니다' : S.asOf ? '지난 시점 조회 중에는 수정할 수 없습니다. ‘현재’로 돌아가 주세요' : PV.on ? '예시 화면에서는 저장할 수 없습니다' : !canEdit() ? '편집 권한이 없습니다' : `${roleName(S.role)} 계정으로는 할 수 없는 작업입니다`;
+/* 생애주기 단계: 연차 구분은 발생 시점 예측이 아니라 대표 활용 시점 */
+const BUILT = '2026-10-28';   // 준공 기준일 (예시 건물)
+const PHASES = ['1차 준공', '2차 운영', '3차 노후화'];
+const phaseOf = date => { const y = (new Date(date || BUILT) - new Date(BUILT)) / 3.156e10; return y < 1.5 ? PHASES[0] : y < 20 ? PHASES[1] : PHASES[2]; };
+const phaseShort = p => ({ '1차 준공': '1차', '2차 운영': '2차', '3차 노후화': '3차' })[p] || '';
+/* 위치·범위 표현 단위 */
+const GK = { element: '부재', point: '점', line: '선', area: '면' };
+const DEFAULT_KIND = { '균열': 'line', '박리': 'area', '박락': 'area', '방수 손상': 'area', '철근 부식': 'point', '누수': 'point', '실링 불량': 'line', '실링 탈락': 'line', '외장재 손상': 'area', '마감 불량': 'area' };
+const fmtXYZ = p => p ? `X ${(+p[0]).toFixed(2)} · Y ${(+p[1]).toFixed(2)} · Z ${(+p[2]).toFixed(2)} m` : '';
 
 function cap(name){
   return new Promise(res => {
@@ -816,7 +927,7 @@ function compute(){
     const map = OPEN(d) ? openByE : doneByE; if (!map.has(e)) map.set(e, []); map.get(e).push(d);
     if (m) { if (!defByType.has(m.type)) defByType.set(m.type, []); defByType.get(m.type).push(d); }
   }
-  // 점검 작업: 원인 하자의 처리 상태(보수 완료·검증 완료 포함)와 관계없이, 점검 결과 입력 또는 사유 있는 취소 전까지 유지
+  // 점검 작업: 원인 하자의 처리 상태(후속 점검·종결 포함)와 관계없이, 점검 결과 입력 또는 사유 있는 취소 전까지 유지
   const tasksByE = new Map(), tasksByD = new Map();
   for (const m of S.members.values()) {
     const e = String(m.eid);
@@ -836,8 +947,8 @@ function compute(){
     let st;
     if (open.length) st = 'def';                                             // 같은 부재에 미해결 하자 → 빨강
     else if (openT.length) st = 'sim';                                       // 유사 부재 점검이 안 끝남 → 노랑
-    else if (done.some(d => normSt(d.status) === '보수 완료')) st = 'done';  // 보수 완료(검증 대기) → 초록
-    else if (done.length) st = 'ver';                                        // 모두 검증 완료 → 기본색 (보수 이력·사진은 유지)
+    else if (done.some(d => normSt(d.status) === '후속 점검')) st = 'done';  // 보수 완료·후속 점검 → 초록
+    else if (done.length) st = 'ver';                                        // 모두 종결 → 기본색 (보수 이력·사진은 유지)
     else if (tasks.some(t => t.status === '점검 완료(이상 없음)')) st = 'chk';
     else st = 'ok';
     const insStatus = cur ? cur.status : tasks.length ? tasks[tasks.length - 1].status : null;
@@ -846,7 +957,7 @@ function compute(){
   const cnt = { def: 0, sim: 0, done: 0, ver: 0, chk: 0, ok: 0 }; let insDone = 0, insTotal = 0;
   mem.forEach(v => { cnt[v.st]++; if (v.tasks.length) { insTotal++; if (!v.openT.length) insDone++; } });
   const all = [...S.defects.values()];
-  const dcnt = { open: all.filter(OPEN).length, repaired: all.filter(d => normSt(d.status) === '보수 완료').length, verified: all.filter(d => normSt(d.status) === '검증 완료').length };
+  const dcnt = { open: all.filter(OPEN).length, repaired: all.filter(d => normSt(d.status) === '후속 점검').length, verified: all.filter(d => normSt(d.status) === '종결').length };
   S.model = { mem, cnt, dcnt, insDone, insTotal, tasksByD };
   return S.model;
 }
@@ -854,7 +965,7 @@ const M = () => S.model || compute();
 const info = eid => M().mem.get(String(eid)) || null;
 const stOf = eid => (info(eid) || {}).st || null;
 const stChip = k => k ? `<span class="chip ${ST[k].chip}">${esc(ST[k].label)}</span>` : `<span class="chip c-none">데이터 없음</span>`;
-const PRC = { '접수': 's-new', '하자 확인': 's-conf', '보수 진행': 's-prog', '보수 완료': 's-done', '검증 완료': 's-ver' };
+const PRC = { '등록': 's-new', '확인': 's-conf', '보수': 's-prog', '후속 점검': 's-done', '종결': 's-ver' };
 const prChip = s => { s = normSt(s); return `<span class="chip ${PRC[s]}">${esc(s)}</span>`; };
 const INC = { '점검 대상': 'i-tgt', '점검 진행': 'i-prog', '점검 완료(이상 없음)': 'i-ok', '점검 결과 하자 확인': 'i-bad' };
 const insChip = s => s ? `<span class="chip ${INC[s]}">${esc(s)}</span>` : '';
@@ -868,6 +979,164 @@ const NA = (t = '데이터 없음') => `<span class="na">${esc(t)}</span>`;
 const who = id => id ? (S.names[id] || '사용자') : '';
 const memberName = m => `${m.cat || ''} ${m.mark || ''}`.trim();
 const demoTag = () => '';
+
+/* ---------- 보기 데이터: 원본(저장소 또는 생애주기 시연) → 조회 시점 → 예시(보수 가정) 순서로 만듦 ---------- */
+function rebuild(){
+  let D = LC.on ? LC.defects : RAW.defects, I = LC.on ? LC.insp : RAW.insp;
+  if (S.asOf) [D, I] = asOfView(D, I, S.asOf);
+  PV.real = D; PV.realInsp = I;
+  if (PV.on) pvApply(); else { S.defects = D; S.insp = I; }
+  S.model = null;
+}
+/* 연도 말 기준 상태: 단계별 날짜가 그 시점 이전인 단계까지만 반영하고, 이후 기록은 숨김 (원본은 덮어쓰지 않음) */
+const STEP_DATE = ['date', 'confirmDate', 'startDate', 'repairDate', 'verifyDate'];
+const STEP_FIELDS = { 1: ['confirmDate', 'cause', 'priority', 'need'], 2: ['startDate', 'owner'], 3: ['repairDate', 'repairDesc', 'followPlan', 'photosAfter'], 4: ['verifyDate', 'verifyResult', 'verifier', 'handover'] };
+const dOf = l => l.d || String(l.t || '').slice(0, 10);
+function asOfView(D, I, Y){
+  const T = `${Y}-12-31`, out = new Map(), ins = new Map();
+  for (const d of D.values()) {
+    if (!d.date || d.date > T) continue;
+    const ci = DSTEPS.indexOf(normSt(d.status)); let k = 0;
+    for (let i = 1; i <= ci; i++) { const v = d[STEP_DATE[i]]; if (v && v <= T) k = i; else break; }
+    const x = { ...d, status: DSTEPS[k], asOf: Y };
+    for (let i = k + 1; i <= 4; i++) (STEP_FIELDS[i] || []).forEach(f => { if (f === 'photosAfter') x[f] = []; else delete x[f]; });
+    x.follows = (d.follows || []).filter(f => (f.date || '') <= T);
+    x.measures = (d.measures || []).filter(f => (f.date || '') <= T);
+    x.log = (d.log || []).filter(l => dOf(l) <= T);
+    out.set(d.id, x);
+  }
+  for (const [k, r] of I) if (String(r.at || '').slice(0, 10) <= T && (!r.defId || out.has(r.defId))) ins.set(k, r.linked && !out.has(r.linked) ? { ...r, linked: undefined } : r);
+  return [out, ins];
+}
+function setAsOf(y){
+  const v = y ? String(y) : null; if (v === S.asOf) return;
+  S.asOf = v; if (PV.on) pvStop(true);
+  rebuild(); closeDrawer(); render(); applyWriteGate(); renderAsOf(); viewBanner();
+  if (window.HJ3D && HJ3D.ready) { setFloor('all'); HJ3D.home(); }
+}
+function viewBanner(){
+  const parts = [];
+  if (LC.on) parts.push('생애주기 시연 · 가상 데이터입니다. 실제 기록이나 예측이 아니며 저장되지 않습니다.');
+  if (S.asOf) parts.push(`${S.asOf}년 말 기준으로 본 상태입니다. 그 뒤의 기록은 숨겨져 있고, 조회만 할 수 있습니다.`);
+  const b = $('#vbanner'); if (!b) return; b.innerHTML = parts.map(esc).join('<br>'); b.classList.toggle('show', !!parts.length);
+  document.body.classList.toggle('lc-on', LC.on); document.body.classList.toggle('asof-on', !!S.asOf);
+}
+function dataYears(){
+  const src = LC.on ? LC.defects : RAW.defects, ys = new Set();
+  for (const d of src.values()) STEP_DATE.forEach(k => { if (d[k]) ys.add(+String(d[k]).slice(0, 4)); });
+  return [...ys].filter(Boolean).sort((a, b) => a - b);
+}
+function renderAsOf(){
+  const el = $('#asOf'); if (!el) return;
+  const now = new Date().getFullYear(), ys = dataYears(), b0 = +BUILT.slice(0, 4);
+  const max = Math.max(now, ...ys, LC.on ? 2056 : now), cur = S.asOf ? +S.asOf : null;
+  const quick = LC.on ? [[2026, '준공'], [2034, '8년'], [2056, '30년']] : ys.filter(y => y !== now).slice(-4).map(y => [y, '']);
+  el.innerHTML = `<span class="al">조회 시점</span><button data-y="" class="${cur ? '' : 'on'}">현재</button>${quick.map(([y, t]) => `<button data-y="${y}" class="${cur === y ? 'on' : ''}">${y}${t ? ` <small>${t}</small>` : ''}</button>`).join('')}
+    <input type="range" min="${b0}" max="${max}" step="1" value="${cur || now}" aria-label="조회 연도"><b class="ay">${cur ? cur + '년 말' : '현재'}</b>
+    <span class="grow"></span><button class="lcb${LC.on ? ' on' : ''}" data-lc>${LC.on ? '생애주기 시연 끝내기' : '생애주기 시연 (가상 데이터)'}</button>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#asOf [data-y]'); if (b) { setAsOf(b.dataset.y || null); return; }
+  if (e.target.closest('#asOf [data-lc]')) { lcToggle(!LC.on); }
+});
+document.addEventListener('input', e => { const r = e.target.closest('#asOf input[type=range]'); if (!r) return; const y = +r.value; $('#asOf .ay').textContent = y + '년 말'; clearTimeout(r._t); r._t = setTimeout(() => setAsOf(y >= new Date().getFullYear() && !LC.on ? null : y), 160); });
+
+/* ---------- 생애주기 시연용 가상 데이터 (화면에서만 사용 · 저장소에 쓰지 않음) ----------
+   2026 준공: 커튼월 실링 불량, 파라펫 방수 마감 불량 → 보수·후속 점검·종결, 관리주체 인계
+   2034 운영(8년): 같은 커튼월 접합부 누수 재발, 유사 부재 점검에서 6층 실링 불량 확인, 옥상 방수 손상
+   2056 노후화(30년): 외벽 균열(선)·박리(면)·박락(면)·철근 부식(점), 측정값 변화
+   연도와 하자는 설명을 위한 가상 데이터이며 실제 예측이나 실측 결과가 아님 */
+const LC_SPEC = [
+  { id: 'HJ-2026-001', mark: 'CW-5F-03', type: '실링 불량', phase: '1차 준공', part: '실링', desc: '하부 수평 멀리언 실링 불량, 일부 탈락', inspector: '입주 전 하자점검 업체 (가상)',
+    geom: { kind: 'line', pts: [[15.3, 0, 15.45], [20.7, 0, 15.45]], n: [0, -1, 0] },
+    date: '2026-11-02', confirmDate: '2026-11-09', cause: '시공 시 실링 두께 부족 · 프라이머 누락 의심', method: '기존 실링 제거 후 재실링', priority: '우선',
+    startDate: '2027-01-12', owner: '시공사 커튼월 A/S (가상)', repairDate: '2027-01-15', repairDesc: '하부 수평부 실링 전면 재시공 (6.0 m)', followPlan: '우천 후 실내측 누수 여부 확인',
+    follows: [{ date: '2027-02-08', cond: '강우 18 mm 후', result: '경과 관찰', note: '실내 누수 흔적 없음 · 한 번 더 확인' }, { date: '2027-03-14', cond: '강우 후', result: '재발 없음', note: '' }],
+    verifyDate: '2027-03-14', verifyResult: '두 차례 우천 후 누수 없음', verifier: '관리사무소 (가상)', handover: '한양빌딩 관리사무소' },
+  { id: 'HJ-2026-002', mark: 'PP-N-02', type: '마감 불량', phase: '1차 준공', part: '방수층, 두겁', desc: '파라펫 상부 도막방수 마감 불량, 두겁 접합부 들뜸', inspector: '입주 전 하자점검 업체 (가상)',
+    geom: { kind: 'area', pts: [[13.0, 0, 26.25], [17.0, 0, 26.25], [17.0, 0, 26.95], [13.0, 0, 26.95]], n: [0, -1, 0], face: 'in' },
+    date: '2026-11-02', confirmDate: '2026-11-09', cause: '도막 두께 부족 · 두겁 고정 불량', method: '도막 재시공, 두겁 재고정 후 실링', priority: '일반',
+    startDate: '2027-01-20', repairDate: '2027-01-26', repairDesc: '도막방수 덧칠 4.0 m, 두겁 재고정', followPlan: '우천 후 단열재 함수 여부 확인',
+    follows: [{ date: '2027-03-10', cond: '강우 후', result: '재발 없음', note: '' }], verifyDate: '2027-03-10', verifyResult: '들뜸·누수 없음', verifier: '관리사무소 (가상)', handover: '한양빌딩 관리사무소' },
+  { id: 'HJ-2034-001', mark: 'CW-5F-03', type: '누수', phase: '2차 운영', part: '실링, 가스켓', desc: '5층 커튼월 접합부 누수 신고 (같은 위치 2026년 실링 보수 이력)', inspector: '관리사무소 (가상)', related: 'HJ-2026-001',
+    geom: { kind: 'point', pts: [[18.0, 0, 15.6]], n: [0, -1, 0] },
+    date: '2034-07-12', confirmDate: '2034-07-15', cause: '실링재 열화(사용 약 8년)로 접합부 우수 침투 추정', method: '접합부 실링 재시공, 가스켓 교체', priority: '우선',
+    startDate: '2035-03-02', owner: '유지관리 업체 (가상)', repairDate: '2035-03-08', repairDesc: '접합부 실링 재시공 6.0 m, 가스켓 2개소 교체', followPlan: '태풍·장마 뒤 재확인',
+    follows: [{ date: '2035-05-20', cond: '강우 후', result: '경과 관찰', note: '창틀 하부 습기 소량 · 재확인 필요' }, { date: '2035-07-30', cond: '장마 후', result: '재발 없음', note: '' }],
+    verifyDate: '2035-07-30', verifyResult: '장마 뒤 누수 없음', verifier: '관리사무소 (가상)' },
+  { id: 'HJ-2034-002', mark: 'RF-01', type: '방수 손상', phase: '2차 운영', part: '방수층, 보호층', desc: '옥상 북서측 방수층 들뜸·파손, 하부층 천장 얼룩', inspector: '관리사무소 (가상)',
+    geom: { kind: 'area', pts: [[3.5, 12.0, 0], [9.0, 12.0, 0], [9.5, 15.8, 0], [4.0, 16.2, 0]], n: [0, 0, 1], face: 'top' },
+    date: '2034-09-03', confirmDate: '2034-09-10', cause: '보호층 균열부로 우수 침투, 방수층 노후', method: '손상 구간 방수층 부분 재시공', priority: '우선',
+    startDate: '2035-04-02', repairDate: '2035-04-20', repairDesc: '손상 구간 22 ㎡ 방수 재시공', followPlan: '장마 후 실내 누수 확인',
+    follows: [{ date: '2035-08-10', cond: '장마 후', result: '재발 없음', note: '' }], verifyDate: '2035-08-10', verifyResult: '누수 없음', verifier: '관리사무소 (가상)',
+    measures: [{ date: '2034-09-10', area: 21.6, note: '들뜸 범위' }] },
+  { id: 'HJ-2034-003', mark: 'CW-6F-03', type: '실링 불량', phase: '2차 운영', part: '실링', desc: '유사 부재 점검(HJ-2034-001 기준)에서 6층 실링 열화 확인', inspector: '관리사무소 (가상)', fromIns: 'HJ-2034-001',
+    geom: { kind: 'line', pts: [[15.3, 0, 19.05], [19.4, 0, 19.05]], n: [0, -1, 0] },
+    date: '2034-09-05', confirmDate: '2034-09-06', cause: '실링재 열화', method: '실링 재시공', priority: '일반',
+    startDate: '2035-03-02', repairDate: '2035-03-08', repairDesc: '하부 수평부 실링 재시공 4.1 m', followPlan: '우천 후 확인',
+    follows: [{ date: '2035-07-30', cond: '장마 후', result: '재발 없음', note: '' }], verifyDate: '2035-07-30', verifyResult: '누수 없음', verifier: '관리사무소 (가상)' },
+  { id: 'HJ-2056-001', mark: 'EW-5F-W', type: '균열', phase: '3차 노후화', part: '콘크리트, 마감재', desc: '서측 외벽 5층 사선 균열', inspector: '안전진단 전문기관 (가상)',
+    geom: { kind: 'line', pts: [[0, 6.2, 16.0], [0, 7.0, 16.8], [0, 7.6, 17.2], [0, 8.5, 18.2]], n: [-1, 0, 0] },
+    date: '2056-04-12', confirmDate: '2056-04-20', cause: '건조수축·온도 변화에 따른 균열 진행 추정 (전문기관 조사 결과 대기)', priority: '우선', need: '폭 0.3 mm 초과 · 6개월 뒤 재측정해 진행 여부 판단',
+    measures: [{ date: '2055-04-10', width: 0.2, length: 1.9, note: '정기점검' }, { date: '2056-04-12', width: 0.35, length: 2.4, note: '정밀점검' }] },
+  { id: 'HJ-2056-002', mark: 'EW-3F-N', type: '박리', phase: '3차 노후화', part: '마감재', desc: '북측 외벽 3층 마감재 들뜸(박리)', inspector: '안전진단 전문기관 (가상)',
+    geom: { kind: 'area', pts: [[14.0, 0, 9.0], [17.5, 0, 9.0], [17.6, 0, 10.6], [14.2, 0, 10.7]], n: [0, 1, 0] },
+    date: '2056-04-12', confirmDate: '2056-04-20', cause: '마감재 부착력 저하', priority: '우선', need: '탈락 위험 · 보행로 상부 안전조치 필요', measures: [{ date: '2056-04-12', area: 5.4, note: '타음 조사' }] },
+  { id: 'HJ-2056-003', mark: 'EW-3F-N', type: '박락', phase: '3차 노후화', part: '마감재, 콘크리트', desc: '북측 외벽 3층 마감재·피복 탈락(박락)', inspector: '안전진단 전문기관 (가상)',
+    geom: { kind: 'area', pts: [[15.2, 0, 9.4], [16.3, 0, 9.4], [16.3, 0, 10.0], [15.2, 0, 10.0]], n: [0, 1, 0] },
+    date: '2056-04-12', confirmDate: '2056-04-20', cause: '박리 진행 후 탈락', method: '탈락부 단면 복구', priority: '긴급', need: '즉시 안전조치 · 단면 복구', startDate: '2056-09-01', owner: '보수보강 업체 (가상)',
+    measures: [{ date: '2056-04-12', area: 0.66, depth: 25, note: '탈락 깊이 최대 25 mm' }] },
+  { id: 'HJ-2056-004', mark: 'EW-2F-E', type: '철근 부식', phase: '3차 노후화', part: '철근, 콘크리트', desc: '동측 외벽 2층 철근 노출·부식', inspector: '안전진단 전문기관 (가상)',
+    geom: { kind: 'point', pts: [[36, 9.0, 6.4]], n: [1, 0, 0] }, date: '2056-10-05' },
+];
+function lcSnap(g, eid){
+  /* 가상 위치를 IFC 모델의 실제 부재 표면에 맞춤 (외벽 두께·마감 두께가 바뀌어도 표면 위에 표시) */
+  const b = window.HJ3D && HJ3D.ready && HJ3D.memberBox ? HJ3D.memberBox(eid) : null; if (!b) return g;
+  const n = g.n, ax = n[0] ? 0 : n[1] ? 1 : 2, val = n[ax] > 0 ? b.max[ax] : b.min[ax];   // 법선 방향 쪽 바깥 면
+  return { ...g, pts: g.pts.map(p => { const q = p.slice(); q[ax] = +(val + n[ax] * 0.003).toFixed(3); return q; }) };
+}
+function lcBuild(){
+  const byMark = new Map([...S.members.values()].map(m => [m.mark, m]));
+  const defs = new Map(), ins = new Map(), miss = [];
+  const t = d => `${d}T09:00:00.000Z`;
+  for (const sp of LC_SPEC) {
+    const m = byMark.get(sp.mark); if (!m) { miss.push(sp.mark); continue; }
+    const st = sp.verifyDate ? '종결' : sp.repairDate ? '후속 점검' : sp.startDate ? '보수' : sp.confirmDate ? '확인' : '등록';
+    const log = [{ t: t(sp.date), d: sp.date, by: '', msg: `하자 등록 (${sp.mark}, ${sp.type}) · ${sp.inspector}`, kind: 'status', from: '', to: '등록' }];
+    [['confirmDate', '등록', '확인'], ['startDate', '확인', '보수'], ['repairDate', '보수', '후속 점검'], ['verifyDate', '후속 점검', '종결']].forEach(([k, a, b]) => { if (sp[k]) log.push({ t: t(sp[k]), d: sp[k], by: '', msg: `상태 변경: ${a} → ${b}`, kind: 'status', from: a, to: b }); });
+    (sp.follows || []).forEach(f => log.push({ t: t(f.date), d: f.date, by: '', msg: `후속 점검 기록: ${f.result}${f.cond ? ` (${f.cond})` : ''}` }));
+    (sp.measures || []).forEach(x => log.push({ t: t(x.date), d: x.date, by: '', msg: '측정값 기록' }));
+    log.sort((a, b) => a.t.localeCompare(b.t));
+    defs.set(sp.id, { ...sp, eid: String(m.eid), geom: lcSnap(sp.geom, m.eid), status: st, photos: [], photosAfter: [], virtual: true, createdAt: t(sp.date), updatedAt: log[log.length - 1].t, log });
+  }
+  /* 유사 부재 점검: 하자 1건 × 같은 유형 부재. 대부분 이상 없음, 일부는 그 시점에 남아 있음 */
+  const plan = { 'HJ-2026-001': '2026-12-01', 'HJ-2026-002': '2026-11-25', 'HJ-2034-001': '2035-03-20', 'HJ-2034-002': null, 'HJ-2034-003': '2035-03-20', 'HJ-2056-001': '2056-06-15', 'HJ-2056-002': '2056-06-15', 'HJ-2056-003': '2056-06-15', 'HJ-2056-004': '2056-11-20' };
+  const early = { 'HJ-2034-001': ['CW-3F-01', 'CW-3F-02', 'CW-4F-02', 'CW-4F-03', 'CW-5F-02', 'CW-5F-04', 'CW-6F-02', 'CW-6F-04', 'CW-7F-03'] };
+  const keepOpen = { 'HJ-2056-001': ['EW-6F-W', 'EW-4F-W'], 'HJ-2056-002': ['EW-4F-N'] };
+  for (const d of defs.values()) {
+    const dm = S.members.get(d.eid); if (!dm || !(d.id in plan)) continue;
+    for (const x of S.members.values()) {
+      if (x.type !== dm.type || String(x.eid) === d.eid) continue;
+      const k = insKey(d.id, x.eid);
+      if (d.id === 'HJ-2034-001' && x.mark === 'CW-6F-03') { ins.set(k, { key: k, defId: d.id, eid: String(x.eid), mark: x.mark, status: '점검 결과 하자 확인', linked: 'HJ-2034-003', note: '실링 열화 확인', at: t('2034-09-05'), by: '', virtual: true }); continue; }
+      if ((keepOpen[d.id] || []).includes(x.mark) || !plan[d.id]) continue;
+      const at = (early[d.id] || []).includes(x.mark) ? '2034-09-05' : plan[d.id];
+      ins.set(k, { key: k, defId: d.id, eid: String(x.eid), mark: x.mark, status: '점검 완료(이상 없음)', note: '', at: t(at), by: '', virtual: true });
+    }
+  }
+  return { defs, ins, miss };
+}
+function lcToggle(on){
+  if (on) {
+    const r = lcBuild(); if (!r.defs.size) { toast('부재 데이터가 없어 시연을 시작할 수 없습니다'); return; }
+    LC.defects = r.defs; LC.insp = r.ins; LC.on = true; LC.miss = r.miss;
+    if (r.miss.length) toast(`모델에 없는 부재(${[...new Set(r.miss)].join(', ')})의 가상 기록은 빼고 보여 줍니다`);
+    S.asOf = '2026';
+  } else { LC.on = false; S.asOf = null; }
+  if (PV.on) pvStop(true);
+  rebuild(); closeDrawer(); render(); applyWriteGate(); renderAsOf(); viewBanner();
+  if (window.HJ3D && HJ3D.ready) { setFloor('all'); HJ3D.home(); }
+}
 
 /* ---------- toast / banner ---------- */
 let tt;
@@ -890,7 +1159,9 @@ window.addEventListener('hashchange', route);
 function draw3D(){
   if (!window.HJ3D) return;
   const im = new Map(); M().mem.forEach((v, e) => im.set(e, { st: v.st === 'chk' || v.st === 'ver' ? 'ok' : v.st, n: v.open.length }));
-  HJ3D.update({ members: S.members, info: im, sel: S.sel, iso: S.iso === 'chk' || S.iso === 'ver' ? 'ok' : S.iso });
+  const marks = [...S.defects.values()].filter(d => d.geom && d.geom.kind && d.geom.kind !== 'element' && (d.geom.pts || []).length).map(d => { const st = normSt(d.status); return { id: d.id, eid: String(d.eid), kind: d.geom.kind, pts: d.geom.pts, n: d.geom.n, tone: OPEN(d) ? 'open' : st === '후속 점검' ? 'done' : 'closed', label: OPEN(d) || (S.drawer && S.drawer.id === d.id) ? d.id : '' }; })
+    .filter(x => !S.iso || (x.tone === 'open' && S.iso === 'def') || (x.tone === 'done' && S.iso === 'done') || (S.drawer && S.drawer.id === x.id));
+  HJ3D.update({ members: S.members, info: im, sel: S.sel, iso: S.iso === 'chk' || S.iso === 'ver' ? 'ok' : S.iso, marks, markSel: S.drawer && S.drawer.kind === 'd' ? S.drawer.id : null });
   $('#v3dMsg').classList.toggle('hide', S.members.size > 0 || !(S.loadedM));
   if (S.loadedM && !S.members.size) { $('#v3dMsg').classList.remove('hide'); $('#v3dMsg').innerHTML = '<span class="box">부재 데이터가 없습니다. ‘엑셀 가져오기’로 하자관리표를 불러오면 3D에 부재 상태가 표시됩니다.</span>'; }
   renderBadge();
@@ -912,7 +1183,9 @@ window.HJ3D_info = eid => {
   const ds = (it.open || []).map(d => `${d.id} ${d.type}`).join(', ');
   return `<b>${esc(m.mark)}</b> · ${esc(m.floor)}<br><span style="color:${ST[it.st].color}">●</span> ${esc(ST[it.st].label)}${it.st === 'sim' ? ` (점검 작업 ${it.openT.length}건 남음)` : ''}<br><span style="opacity:.75">${esc(m.type)}</span>${ds ? `<br>${esc(ds)}` : ''}`;
 };
-window.addEventListener('hj3d-ready', () => { draw3D(); });
+window.HJ3D_markInfo = id => { const d = S.defects.get(id); if (!d) return id; const m = S.members.get(String(d.eid)) || {}; const g = d.geom || {}; return `<b>${esc(d.id)}</b> · ${esc(d.type)} <span style="opacity:.75">(${GK[g.kind] || '부재'})</span><br>${esc(m.mark || '')} · ${esc(normSt(d.status))} · ${esc(d.phase || phaseOf(d.date))}${g.len ? `<br>길이 ${(+g.len).toFixed(2)} m` : ''}${g.area ? `<br>면적 ${(+g.area).toFixed(2)} ㎡` : ''}`; };
+window.HJ_openMark = id => openDefect(id);
+window.addEventListener('hj3d-ready', () => { if (LC.on) { const r = lcBuild(); LC.defects = r.defs; LC.insp = r.ins; rebuild(); render(); } else draw3D(); });
 function setFloor(f){ if (!window.HJ3D) return; HJ3D.setFloor(f); renderBadge(); }
 function ensureVisible(eid){
   if (!window.HJ3D) return;
@@ -970,14 +1243,14 @@ function render(){
   const v = n => loading ? '–' : n;
   const act = (view, key) => curView === view && ((view === 'members' && fm.s === key) || (view === 'defects' && fd.s === key)) ? ' active' : '';
   $('#kpis').innerHTML = `
-    <div class="kpi click${act('members','')}" data-go="members:" title="전체 부재 목록 보기">${kpiIc('all','#F1EDF7')}<div><div class="l">전체 부재</div><div class="v">${v(S.members.size)}<small>개</small></div><div class="kh">커튼월·파라펫·창호</div></div></div>
+    <div class="kpi click${act('members','')}" data-go="members:" title="전체 부재 목록 보기">${kpiIc('all','#F1EDF7')}<div><div class="l">전체 부재</div><div class="v">${v(S.members.size)}<small>개</small></div><div class="kh">${esc([...new Set([...S.members.values()].map(m => m.cat))].join('·') || '커튼월·파라펫·창호')}</div></div></div>
     <div class="kpi click" data-go="members:def" title="하자 발생 부재만 보기">${kpiIc('def','#FCEBEA')}<div><div class="l">하자 발생 부재</div><div class="v" style="color:var(--red)">${v(cnt.def)}<small>개</small></div><div class="kh">진행 중 하자 ${v(dcnt.open)}건</div></div></div>
     <div class="kpi click" data-go="members:sim" title="유사 하자 점검 대상만 보기">${kpiIc('sim','#FFF6D6')}<div><div class="l">유사 하자 점검 대상</div><div class="v" style="color:#9A7A00">${v(cnt.sim)}<small>개</small></div><div class="kh">같은 유형 · 점검 끝난 부재 ${v(insDone)}/${v(insTotal)}</div></div></div>
-    <div class="kpi click" data-go="defects:open" title="진행 중 하자 목록">${kpiIc('open','#E8F0FD')}<div><div class="l">진행 중 하자</div><div class="v">${v(dcnt.open)}<small>건</small></div><div class="kh">접수·하자 확인·보수 진행</div></div></div>
-    <div class="kpi click" data-go="defects:보수 완료" title="보수 완료(검증 대기) 하자 목록">${kpiIc('done','#E6F4EC')}<div><div class="l">보수 완료 · 검증 대기</div><div class="v" style="color:#2B7A49">${v(dcnt.repaired)}<small>건</small></div><div class="kh">검증 완료 ${v(dcnt.verified)}건 · 기본색으로 표시</div></div></div>`;
+    <div class="kpi click" data-go="defects:open" title="진행 중 하자 목록">${kpiIc('open','#E8F0FD')}<div><div class="l">진행 중 하자</div><div class="v">${v(dcnt.open)}<small>건</small></div><div class="kh">등록·확인·보수</div></div></div>
+    <div class="kpi click" data-go="defects:후속 점검" title="보수 완료 · 후속 점검 중인 하자 목록">${kpiIc('done','#E6F4EC')}<div><div class="l">보수 완료 · 후속 점검</div><div class="v" style="color:#2B7A49">${v(dcnt.repaired)}<small>건</small></div><div class="kh">종결 ${v(dcnt.verified)}건 · 기본색으로 표시</div></div></div>`;
   const tot = S.members.size || 1;
   $('#hCnt').textContent = loading ? '–' : S.members.size + '개';
-  if (!loading) { const cc = c => [...S.members.values()].filter(m => m.cat === c).length; $('#tagCnt').textContent = `커튼월 ${cc('커튼월')} · 파라펫 ${cc('파라펫')} · 창호 ${cc('창호')}`; }
+  if (!loading) { const cc = c => [...S.members.values()].filter(m => m.cat === c).length; $('#tagCnt').textContent = ['커튼월','파라펫','창호','외벽','옥상'].filter(c => cc(c)).map(c => `${c} ${cc(c)}`).join(' · '); }
   $('#hBar').innerHTML = loading || !S.members.size ? '' : ST_KEYS.map(k => `<i style="width:${cnt[k]/tot*100}%;background:${k==='ok'?'#9FB7D3':k==='chk'?'#7FA3C9':k==='ver'?'#AFC2D8':ST[k].color}" title="${ST[k].label} ${cnt[k]}개"></i>`).join('');
   $('#hPct').innerHTML = loading || !S.members.size ? '' : `하자·점검 대상 아님 <b>${Math.round((cnt.ok + cnt.chk + cnt.ver)/tot*100)}%</b>`;
   const lastU = [...S.defects.values()].map(d => d.updatedAt || '').sort().pop();
@@ -987,7 +1260,7 @@ function render(){
   $('#recent').innerHTML = rec.length ? rec.map(d => {
     const m = S.members.get(String(d.eid)) || {};
     return `<div class="ritem" data-did="${esc(d.id)}"><span class="mono" style="color:var(--ink2)">${esc(d.id)}</span><span class="rt">${esc(m.mark||d.eid)} · ${esc(d.type)}</span>${prChip(d.status)}<span class="rm">${esc(d.part)} — ${esc(d.desc)}</span></div>`;
-  }).join('') : `<div class="empty" style="padding:18px">${loading ? '불러오는 중…' : S.defects.size ? '진행 중인 하자가 없습니다 (모두 보수 완료)' : '등록된 하자가 없습니다'}</div>`;
+  }).join('') : `<div class="empty" style="padding:18px">${loading ? '불러오는 중…' : S.defects.size ? '진행 중인 하자가 없습니다' : '등록된 하자가 없습니다'}</div>`;
   renderDefects(); renderMembers();
   const eb = $('#banner'); if (S.db && S.loadedM && !S.members.size) { banner('아직 등록된 부재가 없습니다. 오른쪽 위 ‘엑셀 가져오기’로 하자관리표를 불러와 주세요.'); eb.dataset.empty = '1'; } else if (eb.dataset.empty) { banner(''); delete eb.dataset.empty; }
   if (S.drawer) S.drawer.kind === 'm' ? openMember(S.drawer.id, { refresh: true }) : openDefect(S.drawer.id, { refresh: true });
@@ -995,8 +1268,8 @@ function render(){
 }
 
 /* ---------- 목록·필터 ---------- */
-const fd = { s:'open', cat:'', q:'' }, fm = { s:'', cat:'', floor:'', q:'' };
-const FD_LABEL = { open: '진행 중', done: '보수 완료·검증 완료', all: '전체' };
+const fd = { s:'open', cat:'', q:'', ph:'' }, fm = { s:'', cat:'', floor:'', q:'' };
+const FD_LABEL = { open: '진행 중', done: '후속 점검·종결', all: '전체' };
 function filterBar(el, parts, clr){
   const on = parts.filter(Boolean);
   el.innerHTML = on.length ? `<span class="fl-l">현재 필터</span>${on.map(p => `<span class="fchip">${p}</span>`).join('')}<button class="btn sm" data-clr="${clr}">필터 초기화</button>` : `<span class="fl-l">필터 없음 · 전체 표시</span>`;
@@ -1010,15 +1283,17 @@ function renderDefects(){
     if (!['open','done','all'].includes(fd.s) && s !== fd.s) return false;
     const m = S.members.get(String(d.eid)) || {};
     if (fd.cat && m.cat !== fd.cat) return false;
-    if (q && ![d.id, m.mark, d.type, d.part, d.desc, d.eid].join(' ').toLowerCase().includes(q)) return false;
+    if (fd.ph && (d.phase || phaseOf(d.date)) !== fd.ph) return false;
+    if (q && ![d.id, m.mark, d.type, d.part, d.desc, d.eid, d.inspector].join(' ').toLowerCase().includes(q)) return false;
     return true;
   });
   $('#dRows').innerHTML = rows.length ? rows.map(d => {
     const m = S.members.get(String(d.eid)) || {};
-    return `<tr class="row" data-did="${esc(d.id)}"><td class="mono">${esc(d.id)}</td><td><b>${esc(m.mark||'-')}</b><div class="mono" style="color:var(--ink3)">${esc(idText(m.eid ? m : d))}</div></td><td>${esc(m.cat||'')}</td><td>${esc(d.type)}</td><td>${esc(d.part)}</td><td style="max-width:300px">${esc(d.desc)}</td><td class="num">${esc(d.date)}</td><td>${prChip(d.status)}<div class="sub2">${esc(repairLabel(d.status))}</div></td><td class="num">${((d.photos||[]).length + (d.photosAfter||[]).length) || ''}</td></tr>`;
+    const gk = (d.geom && d.geom.kind) || 'element';
+    return `<tr class="row" data-did="${esc(d.id)}"><td class="mono">${esc(d.id)}<div class="sub2"><span class="chip c-ph sm">${esc(phaseShort(d.phase || phaseOf(d.date)))}</span> <span class="gk gk-${gk}">${GK[gk]}</span>${d.virtual ? ' <span class="chip c-virt sm">가상</span>' : ''}</div></td><td><b>${esc(m.mark||'-')}</b><div class="mono" style="color:var(--ink3)">${esc(idText(m.eid ? m : d))}</div></td><td>${esc(m.cat||'')}</td><td>${esc(d.type)}</td><td>${esc(d.part)}</td><td style="max-width:300px">${esc(d.desc)}</td><td class="num">${esc(d.date)}</td><td>${prChip(d.status)}<div class="sub2">${esc(repairLabel(d.status))}</div></td><td class="num">${((d.photos||[]).length + (d.photosAfter||[]).length) || ''}</td></tr>`;
   }).join('') : `<tr><td colspan="9" class="empty">${!S.loadedD ? '불러오는 중…' : S.defects.size ? '조건에 맞는 하자가 없습니다' : '등록된 하자가 없습니다'}</td></tr>`;
   $$('#fdStatus button').forEach(x => x.classList.toggle('on', x.dataset.s === fd.s));
-  filterBar($('#fdBar'), [fd.s !== 'all' ? `진행 상태: <b>${esc(FD_LABEL[fd.s] || fd.s)}</b>` : '', fd.cat ? `부재: <b>${esc(fd.cat)}</b>` : '', fd.q ? `검색: <b>${esc(fd.q)}</b>` : ''], 'fd');
+  filterBar($('#fdBar'), [fd.s !== 'all' ? `진행 상태: <b>${esc(FD_LABEL[fd.s] || fd.s)}</b>` : '', fd.cat ? `부재: <b>${esc(fd.cat)}</b>` : '', fd.ph ? `단계: <b>${esc(fd.ph)}</b>` : '', fd.q ? `검색: <b>${esc(fd.q)}</b>` : ''], 'fd');
   $('#fdCount').textContent = `${rows.length}건`;
 }
 function renderMembers(){
@@ -1042,6 +1317,7 @@ function renderMembers(){
 }
 $('#fdStatus').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; fd.s = b.dataset.s; renderDefects(); });
 $('#fdCat').onchange = e => { fd.cat = e.target.value; renderDefects(); };
+$('#fdPhase').onchange = e => { fd.ph = e.target.value; renderDefects(); };
 $('#fdQ').oninput = e => { fd.q = e.target.value; renderDefects(); };
 function setMState(s){ fm.s = s; renderMembers(); }
 $('#fmState').addEventListener('click', e => { const b = e.target.closest('button'); if(b) setMState(b.dataset.s); });
@@ -1050,7 +1326,7 @@ $('#fmFloor').onchange = e => { fm.floor = e.target.value; renderMembers(); };
 $('#fmQ').oninput = e => { fm.q = e.target.value; renderMembers(); };
 document.addEventListener('click', e => {
   const b = e.target.closest('.fbar [data-clr]'); if (!b) return;
-  if (b.dataset.clr === 'fd') { Object.assign(fd, { s: 'all', cat: '', q: '' }); $('#fdCat').value = ''; $('#fdQ').value = ''; renderDefects(); }
+  if (b.dataset.clr === 'fd') { Object.assign(fd, { s: 'all', cat: '', q: '', ph: '' }); $('#fdCat').value = ''; $('#fdPhase').value = ''; $('#fdQ').value = ''; renderDefects(); }
   else { Object.assign(fm, { s: '', cat: '', floor: '', q: '' }); $('#fmCat').value = ''; $('#fmFloor').value = ''; $('#fmQ').value = ''; renderMembers(); }
 });
 $('#kpis').addEventListener('click', e => {
@@ -1082,7 +1358,7 @@ function bimInfo(m){
       <dt>부재명</dt><dd>${esc(memberName(m))} <span class="hint">(구분 + Mark)</span></dd>
       <dt>Element ID</dt><dd class="mono">${hasRealId(m) ? esc(m.eid) : `${NA('Revit 연결 전')} <span class="hint">임시 키 ${esc(m.eid)}</span>`}</dd>
       <dt>Revit UniqueId</dt><dd class="mono" style="word-break:break-all">${m.uniqueId ? esc(m.uniqueId) : NA('데이터 없음')}<div class="hint">한양빌딩_하자관리.rvt(11/5 재구축 모델)에서 추출한 값</div></dd>
-      <dt>IFC GlobalId</dt><dd class="mono">${m.ifcGuid ? esc(m.ifcGuid) : NA('추출하지 않음')}</dd>
+      <dt>IFC GlobalId</dt><dd class="mono">${m.ifcGuid ? esc(m.ifcGuid) : NA('연결 전')}<div class="hint">${window.HJ3D && HJ3D.ready ? (HJ3D.memberBox(m.eid) ? 'IFC 모델에서 이 부재를 찾음 (3D 표시)' : 'IFC 모델에서 이 부재를 찾지 못함') : 'IFC 모델 불러오는 중'}</div></dd>
       <dt>부재 유형</dt><dd>${esc(m.type || '')}</dd>
       <dt>층</dt><dd>${esc(m.floor || '')}</dd>
       <dt>재료</dt><dd>${m.material ? esc(m.material) : NA()}</dd>
@@ -1092,7 +1368,7 @@ function bimInfo(m){
 }
 function insEditor(m, it){
   if (!it || !it.tasks || !it.tasks.length) return '';
-  const W = canEdit();
+  const W = can('ins');
   return `<div class="sec" id="secIns"><span>유사 부재 점검 · 작업 ${it.tasks.length}건</span>${it.openT.length ? `<span class="hint">남은 작업 ${it.openT.length}건</span>` : '<span class="hint">모두 끝남</span>'}</div>
     <div class="prev" style="margin-bottom:10px">같은 유형(<b>${esc(m.type)}</b>)의 다른 부재에 하자가 있어 점검 대상이 되었습니다. <b>실제 하자로 판정된 것은 아니며</b>, 원인 하자가 보수·검증되어도 점검 결과를 입력하거나 사유를 남겨 취소할 때까지 작업이 남아 있습니다.</div>
     ${it.tasks.map(t => { const bm = S.members.get(String(t.d.eid)); const key = insKey(t.d.id, m.eid); return `<div class="taskc${t.open ? ' open' : ''}">
@@ -1123,8 +1399,8 @@ function openMember(eid, opt = {}){
     </dl>
     ${insEditor(m, it)}
     ${detailBlock(m)}
-    <div class="sec"><span>하자·보수 이력 ${ds.length}건</span>${W ? `<button class="btn sm pri" id="dNew">+ 이 부재에 하자 등록</button>` : ''}</div>
-    <div class="dlist">${ds.length ? ds.map(d => `<div class="dcard" data-did="${esc(d.id)}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(d.id)} · ${esc(d.type)}</b>${prChip(d.status)}</div><div style="color:var(--ink2);font-size:13px;margin-top:2px">${esc(d.part)} — ${esc(d.desc)}</div><div style="color:var(--ink3);font-size:12px;margin-top:2px">발생일 ${esc(d.date)}${d.repairDate ? ` · 보수일 ${esc(d.repairDate)}` : ''}${d.verifyDate ? ` · 검증일 ${esc(d.verifyDate)}` : ''}</div></div>`).join('') : '<div class="empty" style="padding:16px">등록된 하자가 없습니다</div>'}</div>`; });
+    <div class="sec"><span>하자·보수 이력 ${ds.length}건</span>${W && can('register') ? `<button class="btn sm pri" id="dNew">+ 이 부재에 하자 등록</button>` : ''}</div>
+    <div class="dlist">${ds.length ? ds.map(d => `<div class="dcard" data-did="${esc(d.id)}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(d.id)} · ${esc(d.type)}</b>${prChip(d.status)}</div><div style="color:var(--ink2);font-size:13px;margin-top:2px">${esc(d.part)} — ${esc(d.desc)}</div><div style="color:var(--ink3);font-size:12px;margin-top:2px">${esc(d.phase || phaseOf(d.date))} · ${GK[(d.geom && d.geom.kind) || 'element']} · 발생 ${esc(d.date)}${d.repairDate ? ` · 보수 ${esc(d.repairDate)}` : ''}${d.verifyDate ? ` · 종결 ${esc(d.verifyDate)}` : ''}</div></div>`).join('') : '<div class="empty" style="padding:16px">등록된 하자가 없습니다</div>'}</div>`; });
   $('#dFocus').onclick = () => focusMember(m.eid);
   const nb = $('#dNew'); if (nb) nb.onclick = () => openForm(null, m.eid);
   $$('#dB .dcard').forEach(c => c.onclick = () => openDefect(c.dataset.did));
@@ -1137,8 +1413,8 @@ function openMember(eid, opt = {}){
 }
 
 /* ---------- 하자 상세 ---------- */
-const PROC = ['하자 접수', '하자 확인', '유사 부재 점검', '보수 진행', '보수 완료', '검증 완료'];
-function procIndex(s){ return { '접수': 0, '하자 확인': 1, '보수 진행': 3, '보수 완료': 4, '검증 완료': 5 }[normSt(s)]; }
+const PROC = ['등록', '확인', '유사 부재 점검', '보수', '후속 점검', '종결'];
+function procIndex(s){ return { '등록': 0, '확인': 1, '보수': 3, '후속 점검': 4, '종결': 5 }[normSt(s)]; }
 function simList(d){
   const ts = (M().tasksByD.get(d.id) || []);
   const no = new Map(sortedMembers().map((m, i) => [String(m.eid), i]));
@@ -1149,6 +1425,43 @@ const blobUrl = id => window.HJ_BLOB ? window.HJ_BLOB(id) : '/_blob/' + encodeUR
 function photoGrid(ids, label){
   return ids.length ? `<div class="photos">${ids.map(p => `<a href="${esc(blobUrl(p))}" target="_blank" rel="noopener"><img src="${esc(blobUrl(p))}" alt="${esc(label)}" loading="lazy" onerror="this.style.opacity=.2"></a>`).join('')}</div>` : `<div class="na" style="font-size:13px">등록된 사진 없음</div>`;
 }
+function geomBlock(d, W){
+  const g = d.geom || { kind: 'element' };
+  const k = g.kind || 'element', p = (g.pts || [])[0];
+  return `<div class="sec" id="secGeo"><span>위치 · 범위</span><span style="display:flex;gap:6px">${p ? `<button class="btn sm" id="gShow">3D에서 보기</button>` : ''}${W && can('register') ? `<button class="btn sm" id="gPick">${p ? '다시 지정' : '3D에서 위치 지정'}</button>` : ''}</span></div>
+    <dl class="kv">
+      <dt>표현 단위</dt><dd><span class="gk gk-${k}">${GK[k]}</span> ${k === 'element' ? '<span class="hint">부재 전체를 상태 색으로 표시</span>' : k === 'point' ? '<span class="hint">누수 위치·국부 하자</span>' : k === 'line' ? '<span class="hint">균열·접합부 손상</span>' : '<span class="hint">박리·박락·방수 손상 범위</span>'}</dd>
+      ${p ? `<dt>모델 좌표</dt><dd class="mono">${esc(fmtXYZ(p))}${(g.pts || []).length > 1 ? ` <span class="hint">외 ${(g.pts.length - 1)}점</span>` : ''}<div class="hint">IFC 모델 좌표계(m) 기준 · 정확도는 현장 측정과 준공 모델의 정합성에 따름</div></dd>` : `<dt>모델 좌표</dt><dd>${NA(k === 'element' ? '부재 단위 기록' : '지정되지 않음')}</dd>`}
+      ${g.len ? `<dt>길이</dt><dd>${(+g.len).toFixed(2)} m <span class="hint">모델에서 잰 값</span></dd>` : ''}
+      ${g.area ? `<dt>면적</dt><dd>${(+g.area).toFixed(2)} ㎡ <span class="hint">모델에서 잰 값</span></dd>` : ''}
+    </dl>`;
+}
+function measureBlock(d, W){
+  const ms = (d.measures || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const show = ms.length || ['균열', '박리', '박락', '철근 부식', '방수 손상', '외장재 손상'].includes(d.type);
+  if (!show && !(W && can('measure'))) return '';
+  const cell = (x, k, u) => x[k] != null && x[k] !== '' ? `${x[k]}${u}` : '–';
+  const diff = (k, u) => { const a = ms.filter(x => x[k] != null && x[k] !== ''); if (a.length < 2) return ''; const f = +a[0][k], l = +a[a.length - 1][k]; return `<span class="mchg ${l > f ? 'up' : ''}">${k === 'width' ? '폭' : k === 'length' ? '길이' : k === 'area' ? '면적' : '깊이'} ${f}${u} → ${l}${u}</span>`; };
+  return `<div class="sec" id="secMea"><span>측정 기록 · 시점별 변화 ${ms.length}건</span>${W && can('measure') ? `<button class="btn sm" id="mAdd">+ 측정값 기록</button>` : ''}</div>
+    ${ms.length ? `<table class="mtab"><tr><th>측정일</th><th>폭</th><th>길이</th><th>면적</th><th>깊이</th><th>메모</th></tr>${ms.map(x => `<tr><td class="num">${esc(x.date)}</td><td>${cell(x, 'width', ' mm')}</td><td>${cell(x, 'length', ' m')}</td><td>${cell(x, 'area', ' ㎡')}</td><td>${cell(x, 'depth', ' mm')}</td><td>${esc(x.note || '')}</td></tr>`).join('')}</table>
+      <div class="hint" style="margin-top:4px">${[diff('width', ' mm'), diff('length', ' m'), diff('area', ' ㎡'), diff('depth', ' mm')].filter(Boolean).join(' ') || '같은 위치를 다시 측정하면 변화가 여기에 표시됩니다'} · 이전 측정값은 덮어쓰지 않고 쌓입니다</div>`
+      : '<div class="na" style="font-size:13px">측정 기록 없음</div>'}`;
+}
+function followBlock(d, W){
+  const st = normSt(d.status); if (st !== '후속 점검' && st !== '종결' && !(d.follows || []).length) return '';
+  const fs = (d.follows || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const RC = { '재발 없음': 'f-ok', '경과 관찰': 'f-watch', '재발': 'f-bad' };
+  return `<div class="sec" id="secFol"><span>후속 점검 기록 ${fs.length}건</span>${W && st === '후속 점검' && can('follow') ? `<button class="btn sm" id="fAdd">+ 후속 점검 결과 기록</button>` : ''}</div>
+    ${d.followPlan ? `<div class="hint" style="margin:-2px 0 6px">계획: ${esc(d.followPlan)}</div>` : ''}
+    ${fs.length ? `<ul class="flist">${fs.map(f => `<li><span class="fr ${RC[f.result] || ''}">${esc(f.result)}</span><b>${esc(f.date)}</b>${f.cond ? ` · ${esc(f.cond)}` : ''}${f.note ? `<div class="hint">${esc(f.note)}</div>` : ''}</li>`).join('')}</ul>` : `<div class="na" style="font-size:13px">${st === '후속 점검' ? '아직 후속 점검 결과가 없습니다. 우천 뒤 등 적절한 조건에서 재발 여부를 확인해 기록합니다.' : '기록 없음'}</div>`}
+    ${st === '후속 점검' ? `<div class="hint" style="margin-top:4px">재발이 없으면 ‘종결’, 경과 관찰이면 후속 점검 상태를 유지, 재발이면 ‘보수’로 되돌립니다.</div>` : ''}`;
+}
+function historyBlock(d){
+  const others = [...S.defects.values()].filter(x => String(x.eid) === String(d.eid) && x.id !== d.id).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (!others.length && !d.related) return '';
+  return `<div class="sec"><span>같은 부재의 다른 기록 ${others.length}건</span>${d.related ? `<span class="hint">관련: <a href="#" data-od="${esc(d.related)}">${esc(d.related)}</a></span>` : ''}</div>
+    <div class="dlist">${others.map(x => `<div class="dcard" data-did="${esc(x.id)}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.id)} · ${esc(x.type)}</b>${prChip(x.status)}</div><div style="color:var(--ink3);font-size:12px;margin-top:2px">${esc(x.phase || phaseOf(x.date))} · 발생 ${esc(x.date)}${x.repairDate ? ` · 보수 ${esc(x.repairDate)}` : ''}${x.repairDesc ? ` — ${esc(x.repairDesc)}` : ''}</div></div>`).join('') || '<div class="na" style="font-size:13px">없음</div>'}</div>`;
+}
 function openDefect(id, opt = {}){
   const d = S.defects.get(id); if (!d) { if (opt.refresh) closeDrawer(); return; }
   const m = S.members.get(String(d.eid)) || {};
@@ -1157,68 +1470,90 @@ function openDefect(id, opt = {}){
   const sims = simList(d); const simDone = sims.filter(x => x.t.status === '점검 완료(이상 없음)').length;
   const simBad = sims.filter(x => x.t.status === '점검 결과 하자 확인').length, simCxl = sims.filter(x => x.t.status === '점검 취소').length;
   const simLeft = sims.filter(x => x.t.open).length;
-  $('#dK').textContent = `${m.cat||''} · ${m.mark||d.eid}`;
-  $('#dT').innerHTML = `${esc(d.id)} ${prChip(st)}`;
+  $('#dK').textContent = `${m.cat||''} · ${m.mark||d.eid} · ${d.phase || phaseOf(d.date)}`;
+  $('#dT').innerHTML = `${esc(d.id)} ${prChip(st)}${d.virtual ? ' <span class="chip c-virt">가상</span>' : ''}`;
   const before = d.photos || [], after = d.photosAfter || [];
   keepScroll(opt.refresh, () => { $('#dB').innerHTML = `
-    <div class="dact"><button class="btn sm" id="dFocus">◎ 3D에서 부재로 이동</button><button class="btn sm" id="dMem">부재 정보 · ${esc(m.mark||'-')}</button></div>
+    ${d.virtual ? '<div class="prev virt">생애주기 시연용 가상 기록입니다. 실제 점검·보수 기록이나 예측이 아닙니다.</div>' : ''}${d.asOf ? `<div class="prev asof">${esc(d.asOf)}년 말 기준으로 본 기록입니다. 그 뒤의 단계·측정·후속 점검 기록은 숨겨져 있습니다.</div>` : ''}
+    <div class="dact"><button class="btn sm" id="dFocus">◎ 3D에서 위치로 이동</button><button class="btn sm" id="dMem">부재 정보 · ${esc(m.mark||'-')}</button></div>
     <div class="sec" id="secProc" style="margin-top:4px"><span>하자관리 프로세스</span><span class="hint">보수 상태: <b>${esc(repairLabel(st))}</b></span></div>
     <ol class="proc">${PROC.map((p, i) => {
       const cls = i === 2 ? ('par ' + (!sims.length ? 'skip' : !simLeft ? 'done' : 'cur'))
         : (i < pi || (i === pi && pi === 5) ? 'done' : i === pi ? 'cur' : '');
       const sub = i === 2 ? (!sims.length ? '대상 없음' : `병행 · 남은 ${simLeft}/${sims.length}`) : '';
       return `<li class="${cls}"><i>${i + 1}</i><span>${p}</span>${sub ? `<small>${sub}</small>` : ''}</li>`; }).join('')}</ol>
-    <div class="hint procn">현재 하자 상태 <b>${esc(st)}</b> (저장되는 하자 상태 5종 중 ${DSTEPS.indexOf(st) + 1}번째). 3번 ‘유사 부재 점검’은 하자 상태가 아니라 같은 유형 부재를 따로 점검하는 <b>병행 작업</b>이며, 원인 하자의 보수·검증과 관계없이 끝날 때까지 남습니다.</div>
-    ${W ? `<div class="steps">${DSTEPS.map(s => { const g = stageGate(d, s); return `<button class="st-${PRC[s]} ${st===s?'on':''}" data-st="${s}" ${g.ok || st === s ? '' : 'disabled'} title="${esc(g.ok ? (g.back ? '이전 단계로 되돌리기 (사유 필요)' : '다음 단계로 진행') : g.why)}">${s}</button>`; }).join('')}</div><div class="hint" style="margin:-6px 0 12px">다음 단계로 한 칸씩 진행합니다. 이전 단계로 되돌릴 때는 사유를 남깁니다. 모든 변경은 처리 기록에 남습니다.</div>` : ''}
+    <div class="hint procn">현재 하자 상태 <b>${esc(st)}</b> (저장되는 하자 상태 5종 중 ${DSTEPS.indexOf(st) + 1}번째). 3번 ‘유사 부재 점검’은 하자 상태가 아니라 같은 상세·공법(같은 유형) 부재를 따로 점검하는 <b>병행 작업</b>이며, 원인 하자가 종결되어도 결과를 입력할 때까지 남습니다.</div>
+    ${W ? `<div class="steps">${DSTEPS.map(s => { const g = stageGate(d, s), ok = g.ok && canStage(d, s); return `<button class="st-${PRC[s]} ${st===s?'on':''}" data-st="${s}" ${ok || st === s ? '' : 'disabled'} title="${esc(!g.ok ? g.why : !ok ? whyNot(g.back ? 'back' : STAGE_CAN[s]) : g.back ? '이전 단계로 되돌리기 (사유 필요)' : '다음 단계로 진행')}">${s}</button>`; }).join('')}</div><div class="hint" style="margin:-6px 0 12px">다음 단계로 한 칸씩 진행합니다. 되돌릴 때는 사유를 남깁니다. 현재 역할: <b>${esc(roleName(S.role))}</b></div>` : ''}
     <div class="sec"><span>하자 정보</span></div>
     <dl class="kv">
-      <dt>하자 발생 부재</dt><dd><b>${esc(m.mark||'-')}</b> <span class="mono" style="color:var(--ink3)">${esc(idText(m.eid ? m : d))}</span><div class="hint">${esc(m.type||'')}</div></dd>
+      <dt>하자 발생 부재</dt><dd><b>${esc(m.mark||'-')}</b> <span class="mono" style="color:var(--ink3)">${esc(idText(m.eid ? m : d))}</span><div class="hint">${esc(m.type||'')}${m.ifcGuid ? ` · IFC ${esc(m.ifcGuid)}` : ''}</div></dd>
+      <dt>생애주기 단계</dt><dd><span class="chip c-ph">${esc(d.phase || phaseOf(d.date))}</span>${d.phase ? '' : ' <span class="hint">발생일로 추정</span>'}</dd>
       <dt>하자 유형</dt><dd>${esc(d.type)}</dd>
       <dt>발생 위치</dt><dd>${esc(d.part)}</dd>
       <dt>발생일</dt><dd>${esc(d.date)}</dd>
       <dt>하자 내용</dt><dd>${esc(d.desc)}</dd>
+      <dt>점검자·기관</dt><dd>${d.inspector ? esc(d.inspector) : NA('미입력')}</dd>
       <dt>담당·업체</dt><dd>${d.owner ? esc(d.owner) : NA('미지정')}</dd>
+      ${d.priority || d.need ? `<dt>조치 우선순위</dt><dd>${d.priority ? `<span class="chip pr-${esc(d.priority)}">${esc(d.priority)}</span>` : NA('미입력')}${d.need ? `<div style="margin-top:3px">${esc(d.need)}</div>` : ''}</dd>` : ''}
+      ${d.handover ? `<dt>인계</dt><dd>${esc(d.handover)}</dd>` : ''}
     </dl>
+    ${geomBlock(d, W)}
     <div class="cm2">
-      <div class="cmb"><h4>하자 원인${demoTag(d,'cause')}</h4>${d.cause ? `<p>${esc(d.cause)}</p>` : `<p class="na">아직 입력되지 않음 · ‘하자 확인’ 단계에서 입력</p>`}</div>
-      <div class="cmb"><h4>보수 방법${demoTag(d,'method')}</h4>${d.method ? `<p>${esc(d.method)}</p>` : `<p class="na">아직 입력되지 않음 · ‘하자 확인’ 또는 ‘보수 진행’ 단계에서 입력</p>`}</div>
+      <div class="cmb"><h4>하자 원인${demoTag(d,'cause')}</h4>${d.cause ? `<p>${esc(d.cause)}</p>` : `<p class="na">아직 입력되지 않음 · ‘확인’ 단계에서 입력</p>`}</div>
+      <div class="cmb"><h4>보수 방법${demoTag(d,'method')}</h4>${d.method ? `<p>${esc(d.method)}</p>` : `<p class="na">아직 입력되지 않음 · ‘확인’ 또는 ‘보수’ 단계에서 입력</p>`}</div>
     </div>
+    ${measureBlock(d, W)}
+    ${historyBlock(d)}
     <div id="secDet">${m.eid ? detailBlock(m, d.id) : ''}</div>
     <div class="sec" id="secSim"><span>유사 부재 점검 · 같은 유형 ${sims.length}개</span><span class="hint">남은 ${simLeft} · 이상 없음 ${simDone} · 하자 확인 ${simBad}${simCxl ? ` · 취소 ${simCxl}` : ''}</span></div>
-    ${sims.length ? `<div class="simg">${sims.map(x => `<button class="simc ${TSC[x.t.status] || 's-sim'}" data-eid="${esc(x.m.eid)}" title="${esc(x.m.mark)} · ${esc(x.t.status)}">${esc(x.m.mark)}</button>`).join('')}</div><div class="hint" style="margin-top:6px">이 하자(${esc(d.id)})를 기준으로 한 점검 결과입니다. 노랑 = 점검 대상·진행, 연파랑 = 이상 없음 확인, 빨강 = 점검 결과 하자 확인, 회색 = 취소. 부재를 눌러 점검 결과를 입력합니다. 원인 하자가 보수·검증되어도 남은 점검은 그대로 유지됩니다.</div>${W && simLeft ? `<div style="margin-top:8px"><button class="btn sm" id="simCxl">남은 점검 ${simLeft}건 사유 입력 후 취소…</button></div>` : ''}` : `<div class="na" style="font-size:13px">같은 유형의 다른 부재가 없습니다</div>`}
-    <div class="sec" id="secRep"><span>보수 · 검증</span></div>
+    ${sims.length ? `<div class="simg">${sims.map(x => `<button class="simc ${TSC[x.t.status] || 's-sim'}" data-eid="${esc(x.m.eid)}" title="${esc(x.m.mark)} · ${esc(x.t.status)}">${esc(x.m.mark)}</button>`).join('')}</div><div class="hint" style="margin-top:6px">이 하자(${esc(d.id)})를 기준으로 한 점검 결과입니다. 노랑 = 점검 대상·진행, 연파랑 = 이상 없음 확인, 빨강 = 점검 결과 하자 확인, 회색 = 취소. 부재를 눌러 점검 결과를 입력합니다.</div>${W && simLeft && can('ins') ? `<div style="margin-top:8px"><button class="btn sm" id="simCxl">남은 점검 ${simLeft}건 사유 입력 후 취소…</button></div>` : ''}` : `<div class="na" style="font-size:13px">같은 유형의 다른 부재가 없습니다</div>`}
+    <div class="sec" id="secRep"><span>보수 · 후속 점검 · 종결</span></div>
     <dl class="kv">
+      <dt>보수 착수일</dt><dd>${d.startDate ? esc(d.startDate) : NA('미입력')}</dd>
       <dt>보수일</dt><dd>${d.repairDate ? esc(d.repairDate) : NA('미입력')}${demoTag(d,'repair')}</dd>
       <dt>보수 내용</dt><dd>${d.repairDesc ? esc(d.repairDesc) : NA('미입력')}</dd>
-      <dt>검증일</dt><dd>${d.verifyDate ? esc(d.verifyDate) : NA('미입력')}${demoTag(d,'verify')}</dd>
-      <dt>검증 결과</dt><dd>${d.verifyResult ? esc(d.verifyResult) : NA('미입력')}${d.verifier ? ` <span class="hint">· ${esc(d.verifier)}</span>` : ''}</dd>
+      <dt>종결 확인일</dt><dd>${d.verifyDate ? esc(d.verifyDate) : NA('미입력')}${demoTag(d,'verify')}</dd>
+      <dt>후속 점검 결과</dt><dd>${d.verifyResult ? esc(d.verifyResult) : NA('미입력')}${d.verifier ? ` <span class="hint">· ${esc(d.verifier)}</span>` : ''}</dd>
     </dl>
+    ${followBlock(d, W)}
     <div class="ph2">
-      <div><div class="sec sm"><span>보수 전 사진 ${before.length}장</span>${S.assets && W ? `<label class="btn sm" style="cursor:pointer">+ 추가<input type="file" data-ph="photos" accept="image/png,image/jpeg,image/webp" multiple hidden></label>` : ''}</div>${photoGrid(before, '보수 전 사진')}</div>
-      <div><div class="sec sm"><span>보수 후 사진 ${after.length}장</span>${S.assets && W ? `<label class="btn sm" style="cursor:pointer">+ 추가<input type="file" data-ph="photosAfter" accept="image/png,image/jpeg,image/webp" multiple hidden></label>` : ''}</div>${photoGrid(after, '보수 후 사진')}</div>
+      <div><div class="sec sm"><span>보수 전 사진 ${before.length}장</span>${S.assets && W && can('photo') ? `<label class="btn sm" style="cursor:pointer">+ 추가<input type="file" data-ph="photos" accept="image/png,image/jpeg,image/webp" multiple hidden></label>` : ''}</div>${photoGrid(before, '보수 전 사진')}</div>
+      <div><div class="sec sm"><span>보수 후 사진 ${after.length}장</span>${S.assets && W && can('photo') ? `<label class="btn sm" style="cursor:pointer">+ 추가<input type="file" data-ph="photosAfter" accept="image/png,image/jpeg,image/webp" multiple hidden></label>` : ''}</div>${photoGrid(after, '보수 후 사진')}</div>
     </div>
     <div class="sec">처리 기록 · 상태 변경 이력</div>
-    <ul class="log">${(d.log||[]).slice().reverse().map(l => `<li class="${l.kind === 'status' ? 'ls' : ''}">${esc(l.msg)}<div class="t">${esc(fmtT(l.t))}${l.by ? ' · ' + esc(who(l.by)) : ''}</div></li>`).join('') || '<li>기록 없음</li>'}</ul>
+    <ul class="log">${(d.log||[]).slice().reverse().map(l => `<li class="${l.kind === 'status' ? 'ls' : ''}">${esc(l.msg)}<div class="t">${esc(l.d && !l.t ? l.d : fmtT(l.t))}${l.by ? ' · ' + esc(who(l.by)) : ''}</div></li>`).join('') || '<li>기록 없음</li>'}</ul>
     ${W ? `<div class="note"><input id="dNote" placeholder="메모 추가 (예: 업체 현장 확인 11/5 예정)"><button class="btn sm" id="dNoteB">추가</button></div>
-    <div style="display:flex;gap:8px;margin-top:20px"><button class="btn" id="dEdit">하자 정보 수정</button><span style="flex:1"></span><button class="btn" id="dDel" style="color:var(--red)">삭제</button></div>` : ''}`; });
+    <div style="display:flex;gap:8px;margin-top:20px">${can('register') ? `<button class="btn" id="dEdit">하자 정보 수정</button>` : ''}<span style="flex:1"></span>${can('delete') ? `<button class="btn" id="dDel" style="color:var(--red)">삭제</button>` : ''}</div>` : ''}`; });
   $('#dMem').onclick = () => openMember(d.eid, { focus: false });
-  $('#dFocus').onclick = () => focusMember(d.eid);
+  $('#dFocus').onclick = () => focusDefect(d);
+  const gs = $('#gShow'); if (gs) gs.onclick = () => focusDefect(d);
+  const gp = $('#gPick'); if (gp) gp.onclick = () => repick(d);
+  const ma = $('#mAdd'); if (ma) ma.onclick = () => addMeasure(d);
+  const fa = $('#fAdd'); if (fa) fa.onclick = () => addFollow(d);
   $$('#dB .simc').forEach(b => b.onclick = () => openMember(b.dataset.eid));
+  $$('#dB .dcard').forEach(c => c.onclick = () => openDefect(c.dataset.did, { focus: true }));
+  $$('#dB [data-od]').forEach(a => a.onclick = e => { e.preventDefault(); if (S.defects.has(a.dataset.od)) openDefect(a.dataset.od, { focus: true }); else toast('이 시점에는 없는 기록입니다'); });
   const sc = $('#simCxl'); if (sc) sc.onclick = () => cancelTasks(d, sims.filter(x => x.t.open));
   if (m.eid) wireDetail(m, d.id);
   if (W) {
     $$('#dB .steps button').forEach(b => b.onclick = () => { if (b.dataset.st !== st) openStage(d, b.dataset.st); });
-    $('#dEdit').onclick = () => openForm(d.id);
-    $('#dDel').onclick = () => confirmDel(d);
+    const de = $('#dEdit'); if (de) de.onclick = () => openForm(d.id);
+    const dd = $('#dDel'); if (dd) dd.onclick = () => confirmDel(d);
     const nb = $('#dNoteB'), ni = $('#dNote');
     const addNote = () => { const t = ni.value.trim(); if (!t) return; nb.disabled = true; patchDefect(d.id, {}, '메모: ' + t).catch(e => { toast(dbErr(e)); const x = $('#dNote'); if (x) x.value = t; }).finally(() => { nb.disabled = false; }); };
     nb.onclick = addNote; ni.onkeydown = e => { if (e.key === 'Enter') addNote(); };
     $$('#dB [data-ph]').forEach(inp => inp.onchange = async () => { const files = [...inp.files]; if (!files.length) return; const key = inp.dataset.ph; toast('사진 올리는 중…'); const ids = await uploadPhotos(files); if (ids.length) { try { await patchDefect(d.id, { [key]: [...(d[key]||[]), ...ids] }, `${key === 'photos' ? '보수 전' : '보수 후'} 사진 ${ids.length}장 추가`); } catch (e) { toast('사진은 올렸지만 하자 기록에 연결하지 못했습니다: ' + dbErr(e)); } } });
   }
-  if (!opt.refresh) { showDrawer(true); if (opt.focus) focusMember(d.eid); }
+  if (!opt.refresh) { showDrawer(true); if (opt.focus) focusDefect(d); }
   draw3D(); drawRoof();
   resolveNames(d.log);
 }
+function focusDefect(d){
+  const g = d.geom; const p = g && g.pts && g.pts.length && g.kind !== 'element' ? g.pts : null;
+  if (p && window.HJ3D && HJ3D.ready) { const c = p.reduce((a, q) => [a[0] + q[0] / p.length, a[1] + q[1] / p.length, a[2] + q[2] / p.length], [0, 0, 0]); ensureVisible(d.eid); setTimeout(() => HJ3D.focusPoint(c, g.n), 30); }
+  else focusMember(d.eid);
+}
+function canStage(d, to){ const g = stageGate(d, to); if (!g.ok) return false; return can(g.back ? 'back' : STAGE_CAN[to]); }
 async function resolveNames(log){
   if (!S.user || !S.user.profiles) return;
   const ids = [...new Set((log||[]).map(l => l.by).filter(x => x && !(x in S.names)))];
@@ -1228,24 +1563,24 @@ async function resolveNames(log){
 
 /* ---------- 단계 변경 (필요 정보 입력 → 상태 변경 → 이력 기록) ---------- */
 const STAGE_FIELDS = {
-  '접수':      [['note', '되돌리는 사유', 'textarea', true]],
-  '하자 확인': [['confirmDate', '확인일', 'date', true], ['cause', '하자 원인 (현장 판단)', 'textarea', false], ['method', '보수 방법 (계획)', 'textarea', false]],
-  '보수 진행': [['startDate', '보수 착수일', 'date', true], ['method', '보수 방법', 'textarea', false], ['owner', '담당·업체', 'text', false]],
-  '보수 완료': [['repairDate', '보수일', 'date', true], ['repairDesc', '보수 내용', 'textarea', true], ['@after', '보수 후 사진', 'file', false]],
-  '검증 완료': [['verifyDate', '검증일', 'date', true], ['verifyResult', '검증 결과', 'textarea', true], ['verifier', '검증자', 'text', false]],
+  '등록':      [['note', '되돌리는 사유', 'textarea', true]],
+  '확인': [['confirmDate', '확인일', 'date', true], ['cause', '하자 원인 (현장 판단)', 'textarea', false], ['method', '보수 방법 (계획)', 'textarea', false], ['priority', '조치 우선순위', 'select:긴급,우선,일반,관찰', false], ['need', '조치 필요성 평가', 'textarea', false]],
+  '보수': [['startDate', '보수 착수일', 'date', true], ['method', '보수 방법', 'textarea', false], ['owner', '담당·업체', 'text', false]],
+  '후속 점검': [['repairDate', '보수일', 'date', true], ['repairDesc', '보수 내용', 'textarea', true], ['followPlan', '후속 점검 계획 (예: 우천 후 재발 여부 확인)', 'text', false], ['@after', '보수 후 사진', 'file', false]],
+  '종결': [['verifyDate', '종결 확인일', 'date', true], ['verifyResult', '후속 점검 결과 (재발 여부)', 'textarea', true], ['verifier', '확인자', 'text', false], ['handover', '인계 대상 (관리주체)', 'text', false]],
 };
 let stageCtx = null;
-/* 단계 이동 규칙: 다음 단계로 한 칸씩, 되돌리기는 사유 필수. 검증 완료는 보수 완료 + 보수일·보수 내용이 있어야 함 */
+/* 단계 이동 규칙: 다음 단계로 한 칸씩, 되돌리기는 사유 필수. 종결은 후속 점검 단계 + 보수일·보수 내용이 있어야 함 */
 function stageGate(d, to){
   const from = normSt(d.status), fi = DSTEPS.indexOf(from), ti = DSTEPS.indexOf(to);
   if (ti === fi) return { ok: false, why: '현재 단계입니다' };
   if (ti < fi) return { ok: true, back: true };
   if (ti > fi + 1) return { ok: false, why: `‘${DSTEPS[fi + 1]}’ 단계를 먼저 거쳐야 합니다` };
-  if (to === '검증 완료' && (!d.repairDate || !d.repairDesc)) return { ok: false, why: '보수일과 보수 내용이 기록되어 있어야 검증할 수 있습니다' };
+  if (to === '종결' && (!d.repairDate || !d.repairDesc)) return { ok: false, why: '보수일과 보수 내용이 기록되어 있어야 종결할 수 있습니다' };
   return { ok: true, back: false };
 }
-/* 실제 입력된 날짜만 비교: 발생일 ≤ 확인일 ≤ 착수일 ≤ 보수일 ≤ 검증일 */
-const DATE_CHAIN = [['date', '발생일'], ['confirmDate', '확인일'], ['startDate', '보수 착수일'], ['repairDate', '보수일'], ['verifyDate', '검증일']];
+/* 실제 입력된 날짜만 비교: 발생일 ≤ 확인일 ≤ 착수일 ≤ 보수일 ≤ 종결 확인일 */
+const DATE_CHAIN = [['date', '발생일'], ['confirmDate', '확인일'], ['startDate', '보수 착수일'], ['repairDate', '보수일'], ['verifyDate', '종결 확인일']];
 function dateOrderError(rec, upto){
   let prev = null; const lim = upto ? DSTEPS.indexOf(upto) : 4;   // 되돌린 뒤 남아 있는 이후 단계 날짜는 비교하지 않음
   for (const [k, lab] of DATE_CHAIN.slice(0, lim + 1)) {
@@ -1257,18 +1592,19 @@ function dateOrderError(rec, upto){
   return '';
 }
 function openStage(d, to){
-  if (!canEdit()) return;
+  if (!canStage(d, to)) { const g = stageGate(d, to); toast(!g.ok ? g.why : whyNot(g.back ? 'back' : STAGE_CAN[to])); return; }
   const g = stageGate(d, to); if (!g.ok) { toast(g.why); return; }
   const from = normSt(d.status), back = g.back;
-  const fields = back && to !== '접수' ? [['note', '되돌리는 사유', 'textarea', true]] : STAGE_FIELDS[to];
+  const fields = back && to !== '등록' ? [['note', '되돌리는 사유', 'textarea', true]] : STAGE_FIELDS[to];
   stageCtx = { id: d.id, from, to, fields, back, uploaded: null };
   $('#sgT').textContent = `${d.id} · ${from} → ${to}`;
-  $('#sgD').textContent = back ? '이전 단계로 되돌립니다. 사유를 남겨 주세요.' : to === '검증 완료' ? '보수 결과를 확인한 뒤 검증 결과를 기록합니다. 보수 완료와 별도로 관리됩니다.' : to === '보수 완료' ? '보수가 끝난 날짜와 내용을 기록합니다. 이후 검증 단계가 남아 있습니다.' : '';
+  $('#sgD').textContent = back ? '이전 단계로 되돌립니다. 사유를 남겨 주세요.' : to === '종결' ? '후속 점검에서 재발이 없음을 확인한 뒤 종결합니다. 보수 이력과 사진은 그대로 남습니다.' : to === '후속 점검' ? '보수가 끝난 날짜와 내용을 기록합니다. 이후 우천 등 적절한 조건에서 재발 여부를 확인한 뒤 종결합니다.' : '';
   $('#sgF').innerHTML = fields.map(([k, lab, type, req]) => {
     const v = k.startsWith('@') ? '' : esc(d[k] || (type === 'date' ? today() : ''));
     const r = req ? ' required' : '';
     if (type === 'textarea') return `<label class="full">${esc(lab)}${req ? '' : ' <span class="hint">선택</span>'}<textarea name="${k}"${r}>${v}</textarea></label>`;
     if (type === 'file') return S.assets ? `<label class="full">${esc(lab)} <span class="hint">선택 · 여러 장</span><input type="file" name="${k}" accept="image/png,image/jpeg,image/webp" multiple></label>` : '';
+    if (type.startsWith('select:')) return `<label>${esc(lab)}${req ? '' : ' <span class="hint">선택</span>'}<select name="${k}"><option value="">-</option>${type.slice(7).split(',').map(o => `<option${(d[k] || '') === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
     return `<label>${esc(lab)}${req ? '' : ' <span class="hint">선택</span>'}<input type="${type}" name="${k}" value="${v}"${r}></label>`;
   }).join('');
   $('#sgErr').textContent = '';
@@ -1293,10 +1629,10 @@ $('#sgSave').onclick = async () => {
     if (ids.length) vals.photosAfter = [...(d.photosAfter || []), ...ids];
     const note = f.elements.note ? f.elements.note.value.trim() : '';
     const ch = k => vals[k] && vals[k] !== (d[k] || '');
-    const detail = [ch('cause') && '원인', ch('method') && '보수 방법', ch('owner') && '담당', ch('repairDesc') && '보수 내용', ch('verifyResult') && '검증 결과', ids.length && `보수 후 사진 ${ids.length}장`].filter(Boolean).join(', ');
+    const detail = [ch('cause') && '원인', ch('method') && '보수 방법', ch('owner') && '담당', ch('repairDesc') && '보수 내용', ch('verifyResult') && '후속 점검 결과', ch('priority') && '우선순위', ch('need') && '조치 필요성', ch('followPlan') && '후속 점검 계획', ch('handover') && '인계', ids.length && `보수 후 사진 ${ids.length}장`].filter(Boolean).join(', ');
     const msg = `상태 변경: ${stageCtx.from} → ${stageCtx.to}${note ? ` (사유: ${note})` : ''}${detail ? ` · 입력: ${detail}` : ''}`;
     const chg = k => vals[k] && vals[k] !== (d[k] || ''); const demo = Array.isArray(d.demo) ? d.demo.filter(k => !((k === 'cause' && chg('cause')) || (k === 'method' && chg('method')) || (k === 'repair' && chg('repairDesc')) || (k === 'verify' && chg('verifyResult')))) : undefined;
-    await patchDefect(d.id, { ...vals, status: stageCtx.to, ...(demo ? { demo } : {}) }, msg, { kind: 'status', from: stageCtx.from, to: stageCtx.to });
+    await patchDefect(d.id, { ...vals, status: stageCtx.to, ...(demo ? { demo } : {}) }, msg, { kind: 'status', from: stageCtx.from, to: stageCtx.to, vals: Object.fromEntries(Object.entries(vals).filter(([k]) => k !== 'photosAfter')) });
     $('#mStage').classList.remove('on'); stageCtx = null;   // 성공했을 때만 닫음
     if (failed.length) toast(`상태는 저장했지만 사진 ${failed.length}장(${failed.join(', ')})은 올리지 못했습니다`);
   } catch (e) { err.textContent = dbErr(e) + ' 입력한 내용은 그대로 있습니다. 다시 시도해 주세요.'; }
@@ -1305,7 +1641,7 @@ $('#sgSave').onclick = async () => {
 
 /* ---------- 유사 부재 점검 ---------- */
 async function setInspection(m, t, status, reason){
-  if (!S.db || !canEdit()) return false;
+  if (!S.db || !can('ins')) { toast(whyNot('ins')); return false; }
   if (t.status === status) return false;
   if (status === '점검 취소' && !reason) { askReason(`${m.mark} · ${t.d.id} 점검 취소`, '점검을 하지 않고 이 작업을 닫는 사유를 남겨 주세요. (예: 같은 유형이지만 노출 조건이 달라 점검 대상에서 제외)', r => setInspection(m, t, status, r)); return false; }
   const key = insKey(t.d.id, m.eid), prev = t.rec && t.rec.defId ? t.rec : null;
@@ -1316,8 +1652,8 @@ async function setInspection(m, t, status, reason){
   catch (e) { toast(dbErr(e)); return false; }
 }
 async function cancelTasks(d, list){
-  if (!list.length || !canEdit()) return;
-  askReason(`${d.id} 남은 점검 ${list.length}건 취소`, '원인 하자의 보수·검증만으로는 점검 작업이 끝나지 않습니다. 남은 점검을 하지 않고 닫는 사유를 남겨 주세요. 각 점검 기록에 사유가 남습니다.', async r => {
+  if (!list.length || !can('ins')) return;
+  askReason(`${d.id} 남은 점검 ${list.length}건 취소`, '원인 하자의 보수·종결만으로는 점검 작업이 끝나지 않습니다. 남은 점검을 하지 않고 닫는 사유를 남겨 주세요. 각 점검 기록에 사유가 남습니다.', async r => {
     let ok = 0;
     for (const x of list) { if (await setInspection(x.m, x.t, '점검 취소', r)) ok++; }
     toast(`${ok}/${list.length}건 점검을 취소했습니다`);
@@ -1327,6 +1663,62 @@ function askReason(title, desc, cb){
   $('#rsT').textContent = title; $('#rsD').textContent = desc; $('#rsI').value = ''; $('#rsErr').textContent = '';
   $('#mReason').classList.add('on'); setTimeout(() => $('#rsI').focus(), 30);
   $('#rsOk').onclick = async () => { const v = $('#rsI').value.trim(); if (!v) { $('#rsErr').textContent = '사유를 입력해 주세요.'; return; } $('#mReason').classList.remove('on'); await cb(v); };
+}
+
+/* ---------- 간단 입력 창 (측정값 · 후속 점검 결과) ---------- */
+function quickForm(title, desc, fields, onSave){
+  $('#qkT').textContent = title; $('#qkD').textContent = desc || ''; $('#qkErr').textContent = '';
+  $('#qkF').innerHTML = fields.map(([k, lab, type, req, val]) => {
+    const r = req ? ' required' : '', v = esc(val ?? (type === 'date' ? today() : ''));
+    if (type === 'textarea') return `<label class="full">${esc(lab)}${req ? '' : ' <span class="hint">선택</span>'}<textarea name="${k}"${r}>${v}</textarea></label>`;
+    if (type.startsWith('select:')) return `<label>${esc(lab)}<select name="${k}">${type.slice(7).split(',').map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+    return `<label>${esc(lab)}${req ? '' : ' <span class="hint">선택</span>'}<input type="${type}" name="${k}" value="${v}"${type === 'number' ? ' step="any" min="0"' : ''}${r}></label>`;
+  }).join('');
+  $('#mQuick').classList.add('on');
+  $('#qkOk').onclick = async () => {
+    const f = $('#qkF'), vals = {}, miss = [];
+    for (const [k, lab, type, req] of fields) { const v = (f.elements[k].value || '').trim(); if (req && !v) miss.push(lab); if (v !== '') vals[k] = type === 'number' ? +v : v; }
+    if (miss.length) { $('#qkErr').textContent = `${miss.join(', ')}을(를) 입력해 주세요.`; return; }
+    const b = $('#qkOk'); b.disabled = true;
+    try { await onSave(vals); $('#mQuick').classList.remove('on'); } catch (e) { $('#qkErr').textContent = (e && e.msg) || dbErr(e); } finally { b.disabled = false; }
+  };
+}
+function addMeasure(d){
+  if (!can('measure')) { toast(whyNot('measure')); return; }
+  const g = d.geom || {};
+  quickForm(`${d.id} 측정값 기록`, '같은 위치를 다시 측정한 값입니다. 이전 측정값은 그대로 남고 시점별로 비교됩니다. 해당 없는 칸은 비워 두세요.', [
+    ['date', '측정일', 'date', true], ['width', '폭 (mm)', 'number', false], ['length', '길이 (m)', 'number', false, g.len ? (+g.len).toFixed(2) : ''],
+    ['area', '면적 (㎡)', 'number', false, g.area ? (+g.area).toFixed(2) : ''], ['depth', '깊이 (mm)', 'number', false], ['note', '메모 (측정 방법·기관)', 'text', false]],
+    async v => { if (v.date < d.date) throw { msg: '측정일은 발생일보다 빠를 수 없습니다' }; const x = { ...v, by: S.me || '', at: new Date().toISOString() };
+      await patchDefect(d.id, { measures: [...(d.measures || []), x] }, `측정값 기록 (${v.date}${v.width != null ? ` · 폭 ${v.width} mm` : ''}${v.length != null ? ` · 길이 ${v.length} m` : ''}${v.area != null ? ` · 면적 ${v.area} ㎡` : ''})`); });
+}
+function addFollow(d){
+  if (!can('follow')) { toast(whyNot('follow')); return; }
+  quickForm(`${d.id} 후속 점검 결과`, '보수 뒤 우천 등 적절한 조건에서 재발 여부를 확인한 결과입니다.', [
+    ['date', '점검일', 'date', true], ['cond', '점검 조건 (예: 강우 20 mm 후)', 'text', false], ['result', '결과', 'select:재발 없음,경과 관찰,재발', true, '재발 없음'], ['note', '메모', 'text', false]],
+    async v => {
+      if (d.repairDate && v.date < d.repairDate) throw { msg: '점검일은 보수일보다 빠를 수 없습니다' };
+      await patchDefect(d.id, { follows: [...(d.follows || []), { ...v, by: S.me || '', at: new Date().toISOString() }] }, `후속 점검 기록: ${v.result}${v.cond ? ` (${v.cond})` : ''}`);
+      if (v.result === '재발 없음') toast(can('close') ? '재발 없음을 기록했습니다. ‘종결’로 진행할 수 있습니다' : '재발 없음을 기록했습니다. 관리사무소·관리자가 종결합니다');
+      else if (v.result === '재발') setTimeout(() => { const x = S.defects.get(d.id); if (x && canStage(x, '보수')) { openStage(x, '보수'); const t = $('#sgF textarea[name=note]'); if (t) t.value = `후속 점검(${v.date})에서 재발 확인`; } else toast('재발을 기록했습니다. 보수 단계로 되돌려 다시 보수해야 합니다'); }, 300);
+    });
+}
+/* 3D에서 위치·범위 지정 (부재·점·선·면). 지정하는 동안 입력 창을 잠시 내리고 3D로 이동 */
+function pickLocation(kind, hint, done, cancel){
+  if (!window.HJ3D || !HJ3D.ready) { toast('IFC 모델이 아직 열리지 않아 위치를 지정할 수 없습니다'); cancel && cancel(); return; }
+  location.hash = 'overview'; if (S.drawer) showDrawer(false);
+  setTimeout(() => { scroll3D(); HJ3D.startPick({ kind, hint, onDone: r => done(r), onCancel: () => cancel && cancel() }); toast(`3D 모델에서 ${GK[kind]} 위치를 지정해 주세요 (Esc 취소)`); }, 80);
+}
+window.HJ3D_toast = t => toast(t);
+function repick(d){
+  if (!can('register')) { toast(whyNot('register')); return; }
+  const kind = (d.geom && d.geom.kind && d.geom.kind !== 'element') ? d.geom.kind : (DEFAULT_KIND[d.type] || 'point');
+  const back = () => { showDrawer(true); openDefect(d.id, { refresh: true }); };
+  pickLocation(kind, `${d.id} 위치 다시 지정`, async r => {
+    if (r.eid && String(r.eid) !== String(d.eid)) { const mm = S.members.get(String(r.eid)); toast(`다른 부재(${mm ? mm.mark : r.eid})를 눌렀습니다. 하자 발생 부재는 그대로 두고 좌표만 저장합니다`); }
+    try { await patchDefect(d.id, { geom: { kind: r.kind, pts: r.pts, n: r.n, ...(r.len ? { len: r.len } : {}), ...(r.area ? { area: r.area } : {}) } }, `위치·범위 지정: ${GK[r.kind]}${r.len ? ` 길이 ${r.len.toFixed(2)} m` : ''}${r.area ? ` 면적 ${r.area.toFixed(2)} ㎡` : ''}`); } catch (e) { toast(dbErr(e)); }
+    back();
+  }, back);
 }
 
 /* ---------- 공법 상세도 ---------- */
@@ -1466,11 +1858,48 @@ function wnDetail(hot, warn){
   return `<svg viewBox="-150 12 650 395" class="det" role="img" aria-label="창호 상세도">${g.join('')}</svg>`;
 }
 
+function ewDetail(hot, warn){
+  const L = mkLv(hot, warn), HL = k => L(k) > 0, FILL = (k, d) => L(k) === 2 ? '#F6C9C7' : L(k) === 1 ? '#FDE3C2' : d, STK = (k, d) => L(k) === 2 ? '#D93A35' : L(k) === 1 ? '#D9822B' : d, g = [];
+  const lab = (x1,y1,x2,y2,t,k,anchor='start') => g.push(`<g><path d="M${x1},${y1} L${x2},${y2} L${x2+(anchor==='start'?12:-12)},${y2}" fill="none" stroke="${STK(k, '#5A6270')}" stroke-width="1.2"/><circle cx="${x1}" cy="${y1}" r="2.6" fill="${STK(k, '#5A6270')}"/><text x="${x2+(anchor==='start'?16:-16)}" y="${y2+4}" text-anchor="${anchor}" font-size="17" font-weight="${HL(k)?700:500}" fill="${STK(k, '#1B1F24')}">${t}</text></g>`);
+  g.push(`<text x="30" y="30" font-size="15" fill="#8B929C">실외</text><text x="470" y="30" font-size="15" fill="#8B929C" text-anchor="end">실내</text>`);
+  g.push(`<rect x="150" y="40" width="22" height="340" fill="${FILL('마감재', '#D9D3C7')}" stroke="${STK('마감재', '#8B8778')}" stroke-width="1.4"/>`);
+  for (let y = 60; y < 380; y += 40) g.push(`<line x1="150" y1="${y}" x2="172" y2="${y}" stroke="#A9A394" stroke-width="1"/>`);
+  g.push(`<rect x="172" y="40" width="150" height="340" fill="${FILL('콘크리트', '#E3E0D8')}" stroke="${STK('콘크리트', '#8B8778')}" stroke-width="1.4"/>`);
+  for (let x = 178; x < 320; x += 14) g.push(`<line x1="${x}" y1="380" x2="${Math.min(x + 40, 322)}" y2="300" stroke="#C9C5BA" stroke-width=".8"/>`);
+  const rb = STK('철근', '#56606E'); [80, 150, 220, 290, 360].forEach(y => g.push(`<circle cx="196" cy="${y}" r="${HL('철근') ? 6 : 4.5}" fill="${rb}"/><circle cx="298" cy="${y}" r="4.5" fill="#56606E"/>`));
+  g.push(`<rect x="322" y="40" width="60" height="340" fill="${FILL('단열재', '#F4E3A8')}" stroke="${STK('단열재', '#B59A3C')}" stroke-width="1.2"/>`);
+  for (let y = 46; y < 376; y += 12) g.push(`<path d="M326,${y} l10,6 l-10,6" fill="none" stroke="#D3BE70" stroke-width=".8"/>`);
+  g.push(`<rect x="382" y="40" width="14" height="340" fill="#F1EFEA" stroke="#B9B6AD"/>`);
+  if (L('콘크리트') === 2 || L('마감재') === 2) g.push(`<path d="M150,150 l14,10 l-10,14 l16,12 l-8,16 l14,12" fill="none" stroke="#D93A35" stroke-width="2.2"/>`);
+  lab(161, 120, 70, 100, '마감재 (외장)', '마감재', 'end');
+  lab(196, 220, 70, 230, '철근 (피복)', '철근', 'end');
+  lab(250, 330, 70, 350, '콘크리트 구조체', '콘크리트', 'end');
+  lab(352, 160, 430, 140, '단열재', '단열재');
+  lab(389, 260, 430, 280, '실내 마감', '실내');
+  return `<svg viewBox="-90 12 640 385" class="det" role="img" aria-label="외벽 단면 개념도">${g.join('')}</svg>`;
+}
+function rfDetail(hot, warn){
+  const L = mkLv(hot, warn), HL = k => L(k) > 0, FILL = (k, d) => L(k) === 2 ? '#F6C9C7' : L(k) === 1 ? '#FDE3C2' : d, STK = (k, d) => L(k) === 2 ? '#D93A35' : L(k) === 1 ? '#D9822B' : d, g = [];
+  const lab = (x1,y1,x2,y2,t,k,anchor='start') => g.push(`<g><path d="M${x1},${y1} L${x2},${y2} L${x2+(anchor==='start'?12:-12)},${y2}" fill="none" stroke="${STK(k, '#5A6270')}" stroke-width="1.2"/><circle cx="${x1}" cy="${y1}" r="2.6" fill="${STK(k, '#5A6270')}"/><text x="${x2+(anchor==='start'?16:-16)}" y="${y2+4}" text-anchor="${anchor}" font-size="17" font-weight="${HL(k)?700:500}" fill="${STK(k, '#1B1F24')}">${t}</text></g>`);
+  g.push(`<text x="40" y="40" font-size="15" fill="#8B929C">옥상 (실외)</text><text x="40" y="350" font-size="15" fill="#8B929C">최상층 (실내)</text>`);
+  g.push(`<rect x="40" y="90" width="420" height="34" fill="${FILL('보호층', '#D7DBE0')}" stroke="${STK('보호층', '#56606E')}" stroke-width="1.2"/>`);
+  g.push(`<path d="M40,128 H460" stroke="${STK('방수층', '#2E5A8F')}" stroke-width="${HL('방수층') ? 6 : 4}"/>`);
+  if (L('방수층') === 2) g.push(`<path d="M210,122 l8,8 l8,-8 l8,8" fill="none" stroke="#D93A35" stroke-width="2"/>`);
+  g.push(`<rect x="40" y="132" width="420" height="60" fill="${FILL('단열재', '#F4E3A8')}" stroke="${STK('단열재', '#B59A3C')}" stroke-width="1.2"/>`);
+  for (let x = 46; x < 456; x += 12) g.push(`<path d="M${x},136 l6,26 l-6,26" fill="none" stroke="#D3BE70" stroke-width=".8"/>`);
+  g.push(`<rect x="40" y="192" width="420" height="120" fill="${FILL('슬래브', '#E3E0D8')}" stroke="${STK('슬래브', '#8B8778')}" stroke-width="1.4"/>`);
+  for (let x = 46; x < 456; x += 14) g.push(`<line x1="${x}" y1="312" x2="${Math.min(x + 60, 460)}" y2="192" stroke="#C9C5BA" stroke-width=".8"/>`);
+  lab(120, 107, 120, 60, '누름 보호층', '보호층');
+  lab(300, 128, 480, 80, '방수층 (도막·시트)', '방수층');
+  lab(330, 165, 480, 170, '단열재', '단열재');
+  lab(260, 260, 480, 270, '지붕 슬래브', '슬래브');
+  return `<svg viewBox="20 20 660 350" class="det" role="img" aria-label="옥상 방수 단면 개념도">${g.join('')}</svg>`;
+}
 function detailBlock(m, onlyId){
   const key = detailKey(m); const up = key && S.details.get(key);
   const { hot, warn, types } = hotTokens(m.eid, onlyId);
-  const svg = m.cat === '커튼월' ? cwDetail(hot, warn) : m.cat === '파라펫' ? ppDetail(hot, warn) : m.cat === '창호' ? wnDetail(hot, warn) : '';
-  const canUp = S.assets && canEdit() && key;
+  const svg = m.cat === '커튼월' ? cwDetail(hot, warn) : m.cat === '파라펫' ? ppDetail(hot, warn) : m.cat === '창호' ? wnDetail(hot, warn) : m.cat === '외벽' ? ewDetail(hot, warn) : m.cat === '옥상' ? rfDetail(hot, warn) : '';
+  const canUp = S.assets && can('detail') && key;
   const useUp = up && up.asset && S.detailMode !== 'base';
   const body = useUp
     ? (up.type === 'application/pdf' ? `<a class="btn sm" href="${esc(blobUrl(up.asset))}" target="_blank" rel="noopener">상세도 PDF 열기</a>` : `<img src="${esc(blobUrl(up.asset))}" alt="${esc(m.detail)}" style="width:100%;display:block;border-radius:6px" onerror="this.replaceWith(document.createTextNode('도면 이미지를 불러올 수 없습니다'))">`)
@@ -1526,7 +1955,7 @@ async function uploadPhotos(files, failed){
 }
 function confirmDel(d){
   $('#cT').textContent = '하자 삭제';
-  $('#cM').textContent = `${d.id} 하자 기록을 삭제할까요? 처리 기록도 함께 사라집니다. 보수가 끝났다면 삭제 대신 ‘보수 완료’ 또는 ‘검증 완료’로 바꾸는 것을 권장합니다.`;
+  $('#cM').textContent = `${d.id} 하자 기록을 삭제할까요? 처리 기록도 함께 사라집니다. 보수가 끝났다면 삭제 대신 ‘후속 점검’ 또는 ‘종결’로 바꾸는 것을 권장합니다.`;
   $('#mConfirm').classList.add('on');
   $('#cOk').onclick = async () => {
     $('#mConfirm').classList.remove('on');
@@ -1535,10 +1964,10 @@ function confirmDel(d){
 }
 
 /* ---------- 하자 접수 폼 ---------- */
-const PARTS = { '커튼월': ['실링','멀리언','트랜섬','유리','패널','앵커','가스켓'], '파라펫': ['방수층','단열재','보호재','콘크리트','두겁','실링'], '창호': ['유리','프레임','실링','물끊기','하드웨어','방충망'] };
+const PARTS = { '커튼월': ['실링','멀리언','트랜섬','유리','패널','앵커','가스켓'], '파라펫': ['방수층','단열재','보호재','콘크리트','두겁','실링'], '창호': ['유리','프레임','실링','물끊기','하드웨어','방충망'], '외벽': ['마감재','콘크리트','철근','단열재','실링'], '옥상': ['보호층','방수층','단열재','슬래브','배수구'] };
 let editing = null;
 function fillMemberSelect(sel, eid){
-  sel.innerHTML = ['커튼월','파라펫','창호'].map(cat => `<optgroup label="${cat}">` + sortedMembers().filter(m => m.cat===cat).map(m => `<option value="${esc(m.eid)}">${esc(m.mark)} · ${esc(m.floor)} · ${esc(idText(m))}${stOf(m.eid)==='def'?' (하자 있음)':stOf(m.eid)==='sim'?' (점검 대상)':''}</option>`).join('') + '</optgroup>').join('');
+  sel.innerHTML = ['커튼월','파라펫','창호','외벽','옥상'].filter(c => sortedMembers().some(m => m.cat === c)).map(cat => `<optgroup label="${cat}">` + sortedMembers().filter(m => m.cat===cat).map(m => `<option value="${esc(m.eid)}">${esc(m.mark)} · ${esc(m.floor)} · ${esc(idText(m))}${stOf(m.eid)==='def'?' (하자 있음)':stOf(m.eid)==='sim'?' (점검 대상)':''}</option>`).join('') + '</optgroup>').join('');
   if (eid != null) sel.value = String(eid);
 }
 function updateTags(){
@@ -1548,24 +1977,47 @@ function updateTags(){
 $('#partTags').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const inp = $('#form').part; const cur = inp.value.split(',').map(s=>s.trim()).filter(Boolean); if (!cur.includes(b.textContent)) cur.push(b.textContent); inp.value = cur.join(', '); });
 let formCtx = {};
 function openForm(id, eid, ctx = {}){
-  if (!canEdit()) { toast(S.role === 'admin' ? '편집 권한이 없습니다' : '일반 로그인은 보기 전용입니다. 관리자로 로그인해 주세요'); return; }
+  if (!can('register')) { toast(whyNot('register')); return; }
   if (!S.db) { toast('데이터에 연결되지 않아 등록할 수 없습니다'); return; }
   if (!S.members.size) { toast('부재 정보가 없습니다. 먼저 엑셀을 가져와 주세요'); return; }
   editing = id || null; formCtx = ctx;
   const f = $('#form'); f.reset(); $('#fErr').textContent = '';
   const d = id ? S.defects.get(id) : null;
-  $('#fTitle').textContent = d ? `${d.id} 하자 정보 수정` : '하자 접수';
+  $('#fTitle').textContent = d ? `${d.id} 하자 정보 수정` : '하자 등록';
   fillMemberSelect(f.eid, d ? d.eid : (eid != null ? eid : (S.sel || null)));
   f.date.value = d ? d.date : today();
-  if (d) { f.type.value = d.type; f.part.value = d.part; f.desc.value = d.desc; f.owner.value = d.owner || ''; }
+  if (d) { f.type.value = d.type; f.part.value = d.part; f.desc.value = d.desc; f.owner.value = d.owner || ''; f.inspector.value = d.inspector || ''; }
   else if (ctx.type) f.type.value = ctx.type;
+  f.phase.value = d ? (d.phase || phaseOf(d.date)) : phaseOf(f.date.value);
+  formCtx.geom = ctx.geom || (d && d.geom ? d.geom : null);
+  formCtx.kind = formCtx.geom ? formCtx.geom.kind : (d ? 'element' : (DEFAULT_KIND[f.type.value] || 'element'));
   $('#stField').classList.toggle('hidden', !!d);
-  f.status.value = ctx.fromIns ? '하자 확인' : '접수';
+  f.status.value = ctx.fromIns ? '확인' : '등록';
   $('#photoField').classList.toggle('hidden', !S.assets);
-  updateTags();
+  updateTags(); renderFormGeo();
   $('#mForm').classList.add('on');
   setTimeout(() => (d ? f.desc : f.part).focus(), 30);
 }
+function renderFormGeo(){
+  const k = formCtx.kind || 'element', g = formCtx.geom && formCtx.geom.kind === k ? formCtx.geom : null;
+  $$('#fKind button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  $('#fPick').textContent = k === 'element' ? '3D에서 부재 선택' : g ? '3D에서 다시 지정' : '3D에서 위치 지정';
+  $('#fGeo').innerHTML = g && g.pts && g.pts.length ? `<b>${GK[k]}</b> ${esc(fmtXYZ(g.pts[0]))}${g.pts.length > 1 ? ` 외 ${g.pts.length - 1}점` : ''}${g.len ? ` · 길이 ${(+g.len).toFixed(2)} m` : ''}${g.area ? ` · 면적 ${(+g.area).toFixed(2)} ㎡` : ''}` : k === 'element' ? '<span class="hint">부재 전체로 기록 (좌표 없음)</span>' : '<span class="hint" style="color:#B26B00">아직 위치를 지정하지 않았습니다 · 지정하지 않으면 부재 단위로 저장</span>';
+}
+$('#fKind').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; formCtx.kind = b.dataset.k; renderFormGeo(); });
+$('#form').type.addEventListener('change', () => { if (!formCtx.geom && !editing) { formCtx.kind = DEFAULT_KIND[$('#form').type.value] || 'element'; renderFormGeo(); } });
+$('#form').date.addEventListener('change', () => { if (!editing) $('#form').phase.value = phaseOf($('#form').date.value); });
+$('#fPick').onclick = () => {
+  const f = $('#form'); const keep = { eid: f.eid.value };
+  $('#mForm').classList.remove('on');
+  const back = () => { $('#mForm').classList.add('on'); renderFormGeo(); if (S.drawer) showDrawer(true); };
+  pickLocation(formCtx.kind || 'element', editing ? `${editing} 수정 중` : '하자 등록 중', r => {
+    formCtx.geom = { kind: r.kind, pts: r.pts, n: r.n, ...(r.len ? { len: r.len } : {}), ...(r.area ? { area: r.area } : {}) };
+    if (r.eid && S.members.has(String(r.eid))) { f.eid.value = String(r.eid); updateTags(); }
+    else if (r.kind !== 'element') toast('관리 부재가 아닌 곳을 눌렀습니다. 하자 발생 부재는 직접 골라 주세요');
+    back();
+  }, () => { f.eid.value = keep.eid; back(); });
+};
 $('#form').eid.addEventListener('change', updateTags);
 $('#form').addEventListener('submit', e => e.preventDefault());
 $('#bNew').onclick = () => openForm(null);
@@ -1589,7 +2041,8 @@ async function claimDefectId(year, base){
 }
 $('#fSave').onclick = async () => {
   const f = $('#form'); const err = $('#fErr'); err.textContent = '';
-  const v = { eid: f.eid.value, type: f.type.value, date: f.date.value, part: f.part.value.trim(), desc: f.desc.value.trim(), owner: f.owner.value.trim() };
+  const v = { eid: f.eid.value, type: f.type.value, date: f.date.value, part: f.part.value.trim(), desc: f.desc.value.trim(), owner: f.owner.value.trim(), phase: f.phase.value, inspector: f.inspector.value.trim() };
+  const geo = formCtx.geom && formCtx.geom.kind === formCtx.kind ? formCtx.geom : { kind: 'element' };
   if (!v.eid || !v.part || !v.desc || !v.date) { err.textContent = '하자 발생 부재, 발생 위치, 하자 내용, 발생일을 입력해 주세요.'; return; }
   if (editing) { const ed = S.defects.get(editing); const de = dateOrderError({ ...ed, date: v.date }, normSt(ed.status)); if (de) { err.textContent = de; return; } }
   const btn = $('#fSave'); btn.disabled = true; btn.textContent = '저장 중…';
@@ -1602,23 +2055,24 @@ $('#fSave').onclick = async () => {
       const d = S.defects.get(editing);
       const changes = [];
       if (String(d.eid) !== String(v.eid)) changes.push('하자 발생 부재');
-      ['type','date','part','desc','owner'].forEach(k => { if ((d[k]||'') !== v[k]) changes.push({type:'하자 유형',date:'발생일',part:'발생 위치',desc:'하자 내용',owner:'담당'}[k]); });
+      ['type','date','part','desc','owner','phase','inspector'].forEach(k => { if ((d[k]||'') !== v[k]) changes.push({type:'하자 유형',date:'발생일',part:'발생 위치',desc:'하자 내용',owner:'담당',phase:'생애주기 단계',inspector:'점검자'}[k]); });
+      if (JSON.stringify(d.geom || { kind: 'element' }) !== JSON.stringify(geo)) changes.push(`위치·범위(${GK[geo.kind]})`);
       if (newIds.length) changes.push(`보수 전 사진 ${newIds.length}장 추가`);
       if (!changes.length) { $('#mForm').classList.remove('on'); formCtx = {}; return; }
-      await patchDefect(editing, { ...v, eid: String(v.eid), mark: m.mark || d.mark || '', photos: [...(d.photos||[]), ...newIds] }, '수정: ' + changes.join(', '));
+      await patchDefect(editing, { ...v, eid: String(v.eid), mark: m.mark || d.mark || '', geom: geo, photos: [...(d.photos||[]), ...newIds] }, '수정: ' + changes.join(', '));
       $('#mForm').classList.remove('on'); formCtx = {};   // 성공했을 때만 닫음
     } else {
-      const status = f.status.value === '하자 확인' ? '하자 확인' : '접수';
+      const status = f.status.value === '확인' ? '확인' : '등록';
       const now = new Date().toISOString();
-      const first = [logEntry(`하자 접수 (${m.mark || v.eid}, ${v.type})${formCtx.fromIns ? ` · 유사 부재 점검(${formCtx.insDef || ''})에서 하자 확인` : ''}`, { kind: 'status', from: '', to: '접수' })];
-      if (status === '하자 확인') first.push(logEntry('상태 변경: 접수 → 하자 확인', { kind: 'status', from: '접수', to: '하자 확인' }));
-      const base = { ...v, eid: String(v.eid), mark: m.mark || '', status, photos: newIds, photosAfter: [], createdBy: S.me || '', createdAt: now, updatedAt: now, log: first };
+      const first = [logEntry(`하자 등록 (${m.mark || v.eid}, ${v.type}, ${v.phase}, ${GK[geo.kind]})${formCtx.fromIns ? ` · 유사 부재 점검(${formCtx.insDef || ''})에서 하자 확인` : ''}`, { kind: 'status', from: '', to: '등록' })];
+      if (status === '확인') first.push(logEntry('상태 변경: 등록 → 확인', { kind: 'status', from: '등록', to: '확인' }));
+      const base = { ...v, eid: String(v.eid), mark: m.mark || '', geom: geo, status, photos: newIds, photosAfter: [], measures: [], follows: [], createdBy: S.me || '', createdRole: S.role || '', createdAt: now, updatedAt: now, log: first };
       const id = await claimDefectId(v.date.slice(0,4) || new Date().getFullYear(), base);
       const rec = { id, ...base };
       if (!S.defects.has(id)) S.defects.set(id, rec);
       if (formCtx.fromIns && formCtx.insKey) { const ins = S.insp.get(formCtx.insKey); if (ins) { const r2 = { ...ins, linked: id, at: now, log: [...(ins.log || []), { t: now, by: S.me || '', msg: `하자 등록 ${id}` }].slice(-30) }; try { await withRetry(() => S.db.doc('inspections/' + formCtx.insKey).set(r2)); S.insp.set(formCtx.insKey, r2); } catch (e2) { toast(`${id}는 접수했지만 점검 기록 연결을 저장하지 못했습니다: ${dbErr(e2)}`); } } }
       $('#mForm').classList.remove('on'); formCtx = {};
-      toast(`${id} 접수했습니다`);
+      toast(`${id} 등록했습니다`);
       render(); openDefect(id);
     }
   } catch (e) { err.textContent = dbErr(e) + ' 입력한 내용은 그대로 있습니다. 다시 시도해 주세요.'; }
@@ -1628,8 +2082,8 @@ $$('[data-close]').forEach(b => b.onclick = () => b.closest('.modal').classList.
 $$('.modal').forEach(m => m.addEventListener('mousedown', e => { if (e.target === m) m.classList.remove('on'); }));
 
 /* ---------- 엑셀 내보내기 (Dynamo 입력 형식 유지: 16열 + 추가 열) ---------- */
-/* Revit ‘하자 상태’ 값: Revit 필터(하자 발생 / 유사 하자 점검 대상 / 보수 완료 = 색, 그 밖의 값 = 투명)와 맞춤 */
-const REVIT_STATE = { done: '보수 완료' };
+/* Revit ‘하자 상태’ 값: Revit 필터(하자 발생 / 유사 하자 점검 대상 / 후속 점검 = 색, 그 밖의 값 = 투명)와 맞춤 */
+const REVIT_STATE = { done: '후속 점검' };
 function exportRows(){
   return sortedMembers().map((m, i) => {
     const it = info(m.eid) || { open: [], done: [] };
@@ -1643,6 +2097,7 @@ function exportRows(){
 const HDR = ['No','부재 구분','유형 (Revit)','Element ID','부재 위치 (Mark)','층','하자 발생 여부','관리 상태','하자 ID','하자 유형','하자 부위','하자 내용','점검일','상세도 번호','시방 코드','상세정보 URL','UniqueId','재료','보수 상태','유사 점검 상태','IFC GlobalId'];
 $('#bExport').onclick = async () => {
   if (PV.on) { toast('예시 화면에서는 내보낼 수 없습니다. 시연 가이드에서 예시 보기를 끝낸 뒤 내보내 주세요'); return; }
+  if (LC.on || S.asOf) { toast('지난 시점 조회나 생애주기 시연 중에는 내보낼 수 없습니다. ‘현재’로 돌아간 뒤 내보내 주세요'); return; }
   if (!window.XLSX) { toast('엑셀 모듈을 불러오지 못했습니다'); return; }
   if (!S.members.size) { toast('내보낼 부재가 없습니다'); return; }
   compute();
@@ -1652,10 +2107,11 @@ $('#bExport').onclick = async () => {
   ws['!cols'] = [5,8,24,11,14,6,11,16,13,10,14,36,11,22,26,22,40,22,14,24,24].map(w => ({ wch: w }));
   ws['!merges'] = [{ s:{r:0,c:0}, e:{r:0,c:7} }];
   XLSX.utils.book_append_sheet(wb, ws, '하자관리표');
-  const hist = [['하자 ID','부재 위치 (Mark)','Element ID','부재 구분','하자 유형','발생 위치','하자 내용','발생일','진행 상태','보수 상태','하자 원인','보수 방법','보수일','보수 내용','검증일','검증 결과','담당·업체','보수 전 사진','보수 후 사진','최근 기록','최근 수정']];
-  sortedDefects().forEach(d => { const m = S.members.get(String(d.eid)) || {}; const last = (d.log||[]).slice(-1)[0]; hist.push([d.id, m.mark||'', hasRealId(m) ? Number(m.eid) : d.eid, m.cat||'', d.type, d.part, d.desc, d.date, normSt(d.status), repairLabel(d.status), d.cause||'', d.method||'', d.repairDate||'', d.repairDesc||'', d.verifyDate||'', d.verifyResult||'', d.owner||'', (d.photos||[]).length, (d.photosAfter||[]).length, last ? last.msg : '', fmtT(d.updatedAt)]); });
+  const hist = [['하자 ID','부재 위치 (Mark)','Element ID','IFC GlobalId','부재 구분','생애주기 단계','하자 유형','발생 위치','하자 내용','발생일','점검자·기관','진행 상태','보수 상태','위치 표현','X (m)','Y (m)','Z (m)','길이 (m)','면적 (㎡)','우선순위','하자 원인','보수 방법','보수 착수일','보수일','보수 내용','후속 점검 기록','종결 확인일','후속 점검 결과','측정 기록','최근 측정','담당·업체','보수 전 사진','보수 후 사진','최근 기록','최근 수정']];
+  sortedDefects().forEach(d => { const m = S.members.get(String(d.eid)) || {}; const last = (d.log||[]).slice(-1)[0]; const g = d.geom || { kind: 'element' }; const p0 = (g.pts || [])[0] || []; const ms = (d.measures || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))); const lm = ms[ms.length - 1];
+    hist.push([d.id, m.mark||'', hasRealId(m) ? Number(m.eid) : d.eid, m.ifcGuid || '', m.cat||'', d.phase || phaseOf(d.date), d.type, d.part, d.desc, d.date, d.inspector || '', normSt(d.status), repairLabel(d.status), GK[g.kind] || '부재', p0[0] ?? '', p0[1] ?? '', p0[2] ?? '', g.len ?? '', g.area ?? '', d.priority || '', d.cause||'', d.method||'', d.startDate || '', d.repairDate||'', d.repairDesc||'', (d.follows || []).map(f => `${f.date} ${f.result}`).join(' / '), d.verifyDate||'', d.verifyResult||'', ms.length, lm ? [lm.date, lm.width != null ? `폭 ${lm.width}mm` : '', lm.length != null ? `길이 ${lm.length}m` : '', lm.area != null ? `면적 ${lm.area}㎡` : ''].filter(Boolean).join(' ') : '', d.owner||'', (d.photos||[]).length, (d.photosAfter||[]).length, last ? last.msg : '', fmtT(d.updatedAt)]); });
   const ws2 = XLSX.utils.aoa_to_sheet(hist);
-  ws2['!cols'] = [13,14,11,8,10,14,36,11,10,10,30,30,11,30,11,30,16,8,8,40,16].map(w => ({ wch: w }));
+  ws2['!cols'] = [13,14,11,24,8,10,10,14,36,11,16,10,14,8,8,8,8,8,8,8,30,30,11,11,30,30,11,30,8,26,16,8,8,40,16].map(w => ({ wch: w }));
   XLSX.utils.book_append_sheet(wb, ws2, '하자 이력');
   const ins = [['부재 위치 (Mark)','Element ID','유형 (Revit)','원인 하자 ID','원인 하자 상태','점검 상태','작업 남음','메모·사유','연결된 하자','최근 변경']];
   sortedMembers().forEach(m => { const it = info(m.eid); (it ? it.tasks : []).forEach(t => ins.push([m.mark, hasRealId(m) ? Number(m.eid) : m.eid, m.type, t.d.id, normSt(t.d.status), t.status, t.open ? '예' : '아니오', t.rec ? (t.rec.note || '') : '', t.rec && t.rec.linked || '', t.rec ? fmtT(t.rec.at) : ''])); });
@@ -1671,7 +2127,7 @@ $('#bExport').onclick = async () => {
 /* ---------- 엑셀 가져오기 ---------- */
 let impPlan = null;
 $('#bImport').onclick = () => {
-  if (!canEdit()) { toast('관리자 로그인에서만 가져올 수 있습니다'); return; }
+  if (!can('import')) { toast(S.role === 'admin' ? whyNot('import') : '엑셀 가져오기는 관리자만 할 수 있습니다'); return; }
   if (!S.db) { toast('데이터에 연결되지 않아 가져올 수 없습니다'); return; }
   impPlan = null; $('#impFile').value = ''; $('#impPrev').innerHTML = ''; $('#impErr').textContent = ''; $('#impGo').disabled = true;
   $('#mImport').classList.add('on');
@@ -1708,7 +2164,7 @@ $('#impFile').onchange = async e => {
         hid.split('/').map(s => s.trim()).filter(Boolean).forEach((id, k, arr) => {
           if (S.defects.has(id)) return;
           const pick = n => arr.length > 1 ? (g(r, n).split('/')[k] || '').trim() : g(r, n);
-          defects.push({ id, eid, mark: nm.mark, type: pick('하자 유형'), part: pick('하자 부위'), desc: pick('하자 내용'), date: g(r,'점검일').slice(0,10) || today(), status: '접수', owner: '' });
+          defects.push({ id, eid, mark: nm.mark, type: pick('하자 유형'), part: pick('하자 부위'), desc: pick('하자 내용'), date: g(r,'점검일').slice(0,10) || today(), status: '등록', owner: '' });
         });
       }
     }
@@ -1727,7 +2183,7 @@ $('#impGo').onclick = async () => {
   try {
     for (const m of impPlan.write) { await withRetry(() => S.db.doc('members/' + m.eid).set(m)); ok++; }
     const now = new Date().toISOString();
-    for (const d of impPlan.defects) { await withRetry(() => S.db.doc('defects/' + d.id).set({ ...d, photos: [], photosAfter: [], createdBy: S.me||'', createdAt: now, updatedAt: now, log: [logEntry('엑셀 하자관리표에서 가져옴 (접수)', { kind: 'status', from: '', to: '접수' })] })); ok++; }
+    for (const d of impPlan.defects) { await withRetry(() => S.db.doc('defects/' + d.id).set({ ...d, photos: [], photosAfter: [], createdBy: S.me||'', createdAt: now, updatedAt: now, log: [logEntry('엑셀 하자관리표에서 가져옴 (등록)', { kind: 'status', from: '', to: '등록' })] })); ok++; }
     $('#mImport').classList.remove('on'); toast(`엑셀 반영 완료 (${ok}건)`);
   } catch (e) { $('#impErr').textContent = dbErr(e) + ` (${ok}건 반영됨)`; }
   finally { b.textContent = '반영'; b.disabled = false; }
@@ -1735,20 +2191,34 @@ $('#impGo').onclick = async () => {
 
 /* ---------- write gating ---------- */
 function applyWriteGate(){
-  const viewer = S.role !== 'admin';
-  const checking = S.canWrite === undefined, no = viewer || checking || S.canWrite === false || !S.db || PV.on;
-  ['#bNew', '#bImport'].forEach(s => { $(s).classList.toggle('hidden', viewer); $(s).disabled = no; $(s).title = no ? (viewer ? '일반 로그인은 보기 전용입니다' : PV.on ? '예시 화면에서는 사용할 수 없습니다' : checking ? '쓰기 권한 확인 중입니다' : '편집 권한이 있어야 사용할 수 있습니다') : ''; });
-  const rb = $('#roleBadge'); if (rb) { rb.textContent = viewer ? '일반 · 보기 전용' : checking ? '관리자 · 권한 확인 중' : S.canWrite === false ? '관리자 · 읽기 전용' : '관리자'; rb.className = 'roleb ' + (viewer || S.canWrite === false ? 'rv' : 'ra'); rb.title = viewer ? '' : S.canWrite === null ? '플랫폼이 쓰기 권한을 알려 주지 않았습니다. 저장이 거부되면 읽기 전용으로 바뀝니다.' : S.canWrite === false ? '이 페이지의 데이터 쓰기 권한이 없습니다' : ''; }
+  const viewer = !S.role || S.role === 'viewer';
+  const checking = S.canWrite === undefined, blocked = viewer || checking || S.canWrite === false || !S.db || PV.on || !!S.asOf || LC.on;
+  const gate = (sel, act) => { const el = $(sel); const okRole = !viewer && (CAN[act] || []).includes(S.role); el.classList.toggle('hidden', !okRole); el.disabled = blocked || !okRole; el.title = blocked ? (checking && !viewer ? '쓰기 권한 확인 중입니다' : whyNot(act)) : ''; };
+  gate('#bNew', 'register'); gate('#bImport', 'import');
+  const rb = $('#roleBadge'); if (rb) { rb.textContent = viewer ? '일반 · 보기 전용' : checking ? `${roleName(S.role)} · 권한 확인 중` : S.canWrite === false ? `${roleName(S.role)} · 읽기 전용` : roleName(S.role); rb.className = 'roleb ' + (viewer || S.canWrite === false ? 'rv' : 'ra'); rb.title = viewer ? '' : S.canWrite === null ? '플랫폼이 쓰기 권한을 알려 주지 않았습니다. 저장이 거부되면 읽기 전용으로 바뀝니다.' : S.canWrite === false ? '이 계정은 데이터 쓰기 권한이 없습니다' : `${roleName(S.role)} 역할로 할 수 있는 작업만 열립니다`; }
   document.body.classList.toggle('role-viewer', viewer);
 }
 
 /* ---------- 데이터 연계 구조 ---------- */
 function openLink(){
   const ms = [...S.members.values()];
-  const real = ms.filter(hasRealId).length, temp = ms.length - real, uid = ms.filter(m => m.uniqueId).length, ifc = ms.filter(m => m.ifcGuid).length;
-  const byCat = c => { const a = ms.filter(m => m.cat === c); return `${a.filter(hasRealId).length}/${a.length}`; };
-  $('#lkStats').innerHTML = `<div class="lks"><span><b>${real}</b>개<small>Revit Element ID 있음</small></span><span><b>${temp}</b>개<small>임시 키 (Revit 연결 전)</small></span><span><b>${uid}</b>개<small>Revit UniqueId</small></span><span><b>${ifc}</b>개<small>IFC GlobalId</small></span></div>
-    <div class="hint" style="margin-top:6px">구분별 Element ID 보유: 커튼월 ${byCat('커튼월')} · 파라펫 ${byCat('파라펫')} · 창호 ${byCat('창호')}</div>`;
+  const real = ms.filter(hasRealId).length, uid = ms.filter(m => m.uniqueId).length, ifc = ms.filter(m => m.ifcGuid).length;
+  const v = window.HJ3D && HJ3D.ready ? HJ3D.info() : null;
+  const linked = v ? ms.filter(m => HJ3D.memberBox(m.eid)).length : 0;
+  const cats = [...new Set(ms.map(m => m.cat))];
+  $('#lkStats').innerHTML = `<div class="lks"><span><b>${ms.length}</b>개<small>관리 부재</small></span><span><b>${real}</b>개<small>Revit Element ID</small></span><span><b>${ifc}</b>개<small>IFC GlobalId 저장</small></span><span><b>${v ? linked : '–'}</b>개<small>3D 모델에서 찾음</small></span></div>
+    <div class="hint" style="margin-top:6px">${cats.map(c => { const a = ms.filter(m => m.cat === c); return `${esc(c)} ${a.length}`; }).join(' · ')} · Revit UniqueId ${uid}개</div>`;
+  const tagMap = v ? new Map(v.guids.map(g => [String(g.tag), g.guid])) : new Map();
+  const fill = ms.filter(m => !m.ifcGuid && tagMap.has(String(m.eid)));
+  const diff = ms.filter(m => m.ifcGuid && tagMap.has(String(m.eid)) && tagMap.get(String(m.eid)) !== m.ifcGuid);
+  $('#lkIfc').innerHTML = v ? `<div class="prev" style="margin-top:10px"><b>IFC 파일</b> ${esc(v.file)} · ${esc(v.schema)} · 형상 요소 ${v.elements}개 · 층 ${v.storeys.length}개<br>
+    ${fill.length ? `GlobalId가 비어 있는 부재 <b>${fill.length}</b>개를 IFC 모델의 Tag(= Revit Element ID)로 찾을 수 있습니다.` : 'IFC GlobalId가 모두 연결되어 있습니다.'}${diff.length ? `<br><span style="color:#B26B00">저장된 GlobalId와 IFC 모델 값이 다른 부재 ${diff.length}개 (모델 버전이 바뀌었을 수 있음): ${esc(diff.slice(0, 6).map(m => m.mark).join(', '))}${diff.length > 6 ? ' …' : ''}</span>` : ''}
+    ${(fill.length || diff.length) && can('ifc') ? `<div style="margin-top:8px"><button class="btn sm navy" id="lkFill">IFC GlobalId 연결 · ${fill.length + diff.length}개 저장</button></div>` : ''}</div>` : `<div class="prev" style="margin-top:10px">${window.HJ3D && HJ3D.info ? esc(HJ3D.info().err || 'IFC 모델을 불러오는 중입니다') : 'IFC 뷰어를 불러오는 중입니다'}</div>`;
+  const b = $('#lkFill'); if (b) b.onclick = async () => {
+    b.disabled = true; let ok = 0;
+    try { for (const m of [...fill, ...diff]) { await withRetry(() => S.db.doc('members/' + m.eid).update({ ifcGuid: tagMap.get(String(m.eid)), ifcFile: v.file })); ok++; } toast(`IFC GlobalId ${ok}개를 저장했습니다`); openLink(); }
+    catch (e) { toast(dbErr(e) + ` (${ok}개 저장됨)`); b.disabled = false; }
+  };
   $('#mLink').classList.add('on');
 }
 $('#bLink').onclick = openLink;
@@ -1756,24 +2226,25 @@ $('#bLink').onclick = openLink;
 /* ---------- 시연 가이드 (기존 화면 위에서 단계별로 조작) ---------- */
 const demo = { on: false, step: 0 };
 const DEMO = [
-  { t: '건축물 전체 현황 확인', d: 'KPI 카드와 3D 모델로 전체 부재와 하자 현황을 봅니다. 상단 막대는 부재 상태 분포입니다.', say: 'KPI는 등록된 데이터에서 바로 계산됩니다. 카드를 누르면 해당 목록으로 필터링됩니다.' },
-  { t: '하자 발생 부재 확인', d: '빨간 부재를 선택해 하자 상세정보를 엽니다. 카메라가 부재로 이동하고 나머지는 반투명해집니다.', say: '3D에서 부재를 누르는 것과 같은 동작입니다. 부재는 Revit Element ID로 식별됩니다.' },
-  { t: '유사 부재 자동 분류', d: '같은 Revit 유형의 다른 부재가 노란색 ‘유사 하자 점검 대상’으로 분류됩니다.', say: '같은 유형이라는 이유로 하자로 판정하지 않고 점검 대상으로만 분류합니다. 점검 결과는 부재마다 입력합니다.' },
-  { t: '하자 부위 및 상세도 확인', d: '선택한 부재의 공법 상세도에서 하자 부위(빨강)와 하자 유형상 함께 볼 부위(주황 점선)를 확인합니다.', say: '하자 원인과 보수 방법은 따로 기록합니다. 시방 코드는 하자관리표에 입력된 값과 출처를 보여 줍니다.' },
-  { t: '보수 및 검증', d: '프로세스 단계 버튼으로 한 칸씩 진행합니다(보수 진행 → 보수 완료 → 검증 완료). 보수 완료는 초록, 검증 완료는 기본색으로 표시됩니다. 검증 완료는 보수일·보수 내용이 있어야 열립니다.', say: '보수 완료와 검증 완료는 따로 관리합니다. 모든 상태 변경은 처리 기록에 남습니다.' },
-  { t: '만약 보수가 된다면 (예시)', pv: true, d: '하자를 보수했다고 가정한 화면입니다. 보수 완료(검증 대기)는 초록, 검증까지 끝나면 기본색으로 돌아갑니다(보수 이력·사진은 그대로). 같은 부재에 미해결 하자가 있으면 빨강, 같은 유형의 점검이 안 끝났으면 노랑이 유지됩니다. ‘유사 부재 점검도 이상 없음’을 켜면 점검까지 끝난 모습을 봅니다.', say: '실제 기록은 바뀌지 않는 예시 화면입니다. 원인과 보수 방법·사진은 설명용 예시이며 자동 진단이나 검증된 공법이 아닙니다. 실제로는 하자 상세에서 단계별로 보수일·보수 내용·검증 결과를 입력합니다.' },
-  { t: 'BIM 데이터 연계 설명', d: 'Revit Element ID ↔ 엑셀 하자관리표 ↔ 이 사이트 ↔ Dynamo로 이어지는 파일 기반 연계 구조를 봅니다.', say: '자동 동기화가 아니라 엑셀 파일을 주고받는 방식입니다. Dynamo는 Revit에서 사람이 실행합니다.' },
+  { t: '건축물 전체 현황 확인', d: 'KPI 카드와 IFC 3D 모델로 전체 부재와 하자 현황을 봅니다. 3D는 Revit에서 내보낸 IFC 파일을 그대로 읽어 표시합니다.', say: 'KPI는 등록된 데이터에서 바로 계산됩니다. 카드를 누르면 해당 목록으로 필터링됩니다.' },
+  { t: '하자 위치 확인 (부재·점·선·면)', d: '하자를 선택하면 카메라가 위치로 이동합니다. 부재는 상태 색으로, 누수 위치는 점, 균열·접합부는 선, 박리·방수 손상 범위는 면으로 표시됩니다.', say: '위치는 IFC 모델 좌표(XYZ)로 저장하고, 부재는 IFC GlobalId ↔ Revit Element ID로 연결합니다.' },
+  { t: '유사 부재 자동 분류', d: '같은 상세·공법(같은 Revit 유형)의 다른 부재가 노란색 ‘유사 하자 점검 대상’으로 분류됩니다.', say: '같은 유형이라는 이유로 하자로 판정하지 않고 점검 대상으로만 분류합니다. 점검 결과는 부재마다 입력합니다.' },
+  { t: '하자 부위 및 상세도 확인', d: '선택한 부재의 공법 상세도에서 하자 부위(빨강)와 하자 유형상 함께 볼 부위(주황 점선)를 확인합니다.', say: '모델에 없는 내부 방수·단열 정보는 상세도로 연결합니다. 시방 코드는 하자관리표에 입력된 값과 출처를 보여 줍니다.' },
+  { t: '보수 · 후속 점검 · 종결', d: '등록 → 확인 → 보수 → 후속 점검 → 종결 순서로 한 칸씩 진행합니다. 보수가 끝나면 초록(후속 점검)으로 바뀌고, 우천 뒤 등 조건에서 재발이 없음을 확인해야 종결(기본색)됩니다. 경과 관찰이면 후속 점검을 유지합니다.', say: '이전 기록을 덮어쓰지 않고 시점별 이력으로 남깁니다. 역할(점검자·시공사·관리사무소·전문기관)에 따라 할 수 있는 단계가 다릅니다.' },
+  { t: '만약 보수가 된다면 (예시)', pv: true, d: '하자를 보수했다고 가정한 화면입니다. 보수 완료·후속 점검은 초록, 종결까지 끝나면 기본색으로 돌아갑니다(보수 이력·사진은 그대로). 같은 부재에 미해결 하자가 있으면 빨강, 같은 유형의 점검이 안 끝났으면 노랑이 유지됩니다.', say: '실제 기록은 바뀌지 않는 예시 화면입니다. 원인과 보수 방법·사진은 설명용 예시이며 자동 진단이나 검증된 공법이 아닙니다.' },
+  { t: '생애주기 연도별 조회', lc: true, d: '같은 건물을 준공(2026) · 운영 8년(2034) · 노후화 30년(2056) 시점으로 바꿔 봅니다. 앞 단계의 하자·보수 이력이 다음 단계로 이어집니다.', say: '연도와 하자는 설명을 위한 가상 데이터이며 실제 예측이나 실측 결과가 아닙니다. 3차 노후화는 향후 확장 시나리오로, 구조안전성 평가나 진단 자동화는 하지 않습니다.' },
+  { t: 'IFC 데이터 연계 설명', d: 'Revit → IFC 모델 + 웹 뷰어 → 웹 데이터베이스로 이어지는 구조와, Revit 쪽 정보 갱신용 엑셀·Dynamo 연동을 봅니다.', say: 'IFC GlobalId와 Revit Element ID를 짝지어 관리하므로 모델 버전이 바뀌어도 기록이 부재에 남습니다.' },
 ];
 function pvBuild(real, scope){
   const m = new Map(real), t = today();
   const open = [...real.values()].filter(OPEN).sort((a, b) => String(a.id).localeCompare(String(b.id)));
   for (const d of (scope === 'all' ? open : open.slice(0, 1))) {
     const from = normSt(d.status), lg = [...(d.log || [])];
-    lg.push({ t: new Date().toISOString(), by: '', msg: `(예시) 상태 변경: ${from} → 보수 완료 · 입력: 보수 내용`, kind: 'status', from, to: '보수 완료' });
-    const rep = { ...d, status: '보수 완료', repairDate: t, repairDesc: '(예시) ' + (d.method || '보수 방법에 따라 보수'), pv: true, log: lg };
-    if (PV.stage === '검증 완료') {
-      lg.push({ t: new Date().toISOString(), by: '', msg: '(예시) 상태 변경: 보수 완료 → 검증 완료 · 입력: 검증 결과', kind: 'status', from: '보수 완료', to: '검증 완료' });
-      Object.assign(rep, { status: '검증 완료', verifyDate: t, verifyResult: '(예시) 검증 결과는 실제 점검 후 입력하는 항목입니다' });
+    lg.push({ t: new Date().toISOString(), by: '', msg: `(예시) 상태 변경: ${from} → 후속 점검 · 입력: 보수 내용`, kind: 'status', from, to: '후속 점검' });
+    const rep = { ...d, status: '후속 점검', repairDate: t, repairDesc: '(예시) ' + (d.method || '보수 방법에 따라 보수'), pv: true, log: lg };
+    if (PV.stage === '종결') {
+      lg.push({ t: new Date().toISOString(), by: '', msg: '(예시) 상태 변경: 후속 점검 → 종결 · 입력: 후속 점검 결과', kind: 'status', from: '후속 점검', to: '종결' });
+      Object.assign(rep, { status: '종결', verifyDate: t, verifyResult: '(예시) 후속 점검 결과는 실제 점검 후 입력하는 항목입니다' });
     }
     m.set(d.id, rep);
   }
@@ -1796,14 +2267,13 @@ function pvInsp(defs, realInsp){
 function pvApply(){ S.defects = pvBuild(PV.real, PV.scope); S.insp = PV.ins ? pvInsp(S.defects, PV.realInsp) : PV.realInsp; S.model = null; }
 function pvCounts(){ const kd = S.defects, ki = S.insp; S.defects = PV.real; S.insp = PV.realInsp; const c = { ...compute().cnt }; S.defects = kd; S.insp = ki; S.model = null; return c; }
 function pvStart(scope, ins){
-  if (!PV.on) { PV.real = S.defects; PV.realInsp = S.insp; }
-  PV.on = true; PV.scope = scope; if (ins !== undefined) PV.ins = ins; pvApply();
+  PV.on = true; PV.scope = scope; if (ins !== undefined) PV.ins = ins; rebuild();
   document.body.classList.add('pv-on'); closeDrawer(); render(); applyWriteGate();
 }
-function pvStop(){
+function pvStop(silent){
   if (!PV.on) return;
-  S.defects = PV.real; S.insp = PV.realInsp; PV.real = PV.realInsp = null; PV.on = false; PV.ins = false; PV.stage = '보수 완료'; S.model = null;
-  document.body.classList.remove('pv-on'); $('#mZoom').classList.remove('on'); closeDrawer(); render(); applyWriteGate();
+  PV.on = false; PV.ins = false; PV.stage = '후속 점검'; rebuild();
+  document.body.classList.remove('pv-on'); $('#mZoom').classList.remove('on'); if (!silent) { closeDrawer(); render(); applyWriteGate(); }
 }
 function scroll3D(){
   const w = $('.v3dwrap'); if (!w) return;
@@ -1814,16 +2284,18 @@ function firstOpenDefect(){ return [...S.defects.values()].filter(OPEN).sort((a,
 function runStep(i){
   demo.step = i; $('#mLink').classList.remove('on');
   if (!DEMO[i].pv) pvStop();
+  if (DEMO[i].lc && !LC.on) lcToggle(true); else if (!DEMO[i].lc && (LC.on || S.asOf)) { LC.on = false; S.asOf = null; rebuild(); closeDrawer(); render(); applyWriteGate(); renderAsOf(); viewBanner(); }
   const d = firstOpenDefect();
   if (i === 0) { location.hash = 'overview'; S.iso = null; closeDrawer(); setFloor('all'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-  else if (i === 1) { location.hash = 'overview'; S.iso = null; if (d) { openDefect(d.id, { focus: true }); setTimeout(scroll3D, 120); } else toast('진행 중인 하자가 없습니다. 하자를 접수하면 이 단계를 시연할 수 있습니다'); }
+  else if (i === 1) { location.hash = 'overview'; S.iso = null; const dg = [...S.defects.values()].filter(x => OPEN(x) && x.geom && x.geom.kind !== 'element')[0] || d; if (dg) { openDefect(dg.id, { focus: true }); setTimeout(scroll3D, 120); } else toast('진행 중인 하자가 없습니다. 하자를 등록하면 이 단계를 시연할 수 있습니다'); }
   else if (i === 2) { location.hash = 'overview'; if (d) { openDefect(d.id); setFloor('all'); S.iso = 'sim'; draw3D(); drawRoof(); setTimeout(scroll3D, 120); setTimeout(() => { const el = $('#secSim'); el && el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80); } else toast('진행 중인 하자가 없어 점검 대상이 없습니다'); }
   else if (i === 3) { location.hash = 'overview'; S.iso = null; if (d) { openDefect(d.id, { focus: true }); setTimeout(scroll3D, 120); setTimeout(() => { const el = $('#secDet'); el && el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80); } }
   else if (i === 4) { location.hash = 'overview'; S.iso = null; const t = d || sortedDefects()[0]; if (t) { openDefect(t.id); setTimeout(() => { const el = $('#secProc'); el && el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80); } }
   else if (i === 5) { location.hash = 'overview'; S.iso = null; setFloor('all');
     if (!(PV.on ? [...PV.real.values()] : [...S.defects.values()]).some(OPEN)) toast('진행 중인 하자가 없어 보수 예시를 보여 줄 하자가 없습니다');
     else { pvStart(PV.on ? PV.scope : 'one'); window.scrollTo({ top: 0, behavior: 'smooth' }); } }
-  else if (i === 6) { openLink(); }
+  else if (i === 6) { location.hash = 'overview'; S.iso = null; setFloor('all'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  else if (i === 7) { openLink(); }
   draw3D(); renderDemo();
 }
 function pvPanel(){
@@ -1832,9 +2304,9 @@ function pvPanel(){
   const n = [...PV.real.values()].filter(OPEN).length;
   const row = (lab, k) => `<span class="pvc"><i>${lab}</i> ${a[k]} → <b>${b[k]}</b></span>`;
   return `<div class="pvbox"><div class="pvsw"><button class="btn sm${PV.scope === 'one' ? ' navy' : ''}" data-pv="one">하자 1건 보수</button>${n > 1 ? `<button class="btn sm${PV.scope === 'all' ? ' navy' : ''}" data-pv="all">진행 중 ${n}건 모두 보수</button>` : ''}<span class="hint">가정: ${esc(ids)} → ${esc(PV.stage)}</span></div>
-    <div class="pvsw" style="margin-top:6px"><button class="btn sm${PV.stage === '보수 완료' ? ' navy' : ''}" data-pvst="보수 완료">보수 완료까지 (초록)</button><button class="btn sm${PV.stage === '검증 완료' ? ' navy' : ''}" data-pvst="검증 완료">검증 완료까지 (기본색)</button></div>
+    <div class="pvsw" style="margin-top:6px"><button class="btn sm${PV.stage === '후속 점검' ? ' navy' : ''}" data-pvst="후속 점검">보수 완료까지 (초록)</button><button class="btn sm${PV.stage === '종결' ? ' navy' : ''}" data-pvst="종결">종결까지 (기본색)</button></div>
     <label class="pvins"><input type="checkbox" data-pvins ${PV.ins ? 'checked' : ''}> 유사 부재 점검도 모두 ‘이상 없음’으로 가정</label>
-    <div class="pvrow">${row('하자 발생', 'def')}${row('유사 점검 대상', 'sim')}${row('보수 완료(검증 대기)', 'done')}${row('검증 완료', 'ver')}${row('이상 없음 확인', 'chk')}${row('등록 하자 없음', 'ok')}</div>
+    <div class="pvrow">${row('하자 발생', 'def')}${row('유사 점검 대상', 'sim')}${row('보수 완료·후속 점검', 'done')}${row('종결', 'ver')}${row('이상 없음 확인', 'chk')}${row('등록 하자 없음', 'ok')}</div>
     <div class="pvphoto-action"><button class="btn sm navy" data-pvphotos>보수 전·후 사진 보기</button><span class="hint">AI 재현 이미지 · 지금 가정에 포함된 하자만</span></div></div>`;
 }
 /* AI 재현 사진: 실제 하자 기록·사진 저장소(photos/photosAfter)와 분리된 시연 가이드 전용 자료. DB에 쓰지 않음 */
@@ -1851,12 +2323,21 @@ function pvPhotoContent(){
     : `<figure class="pvphoto"><figcaption><b>${esc(p.id)} · ${esc(p.mark)} · ${esc(p.title)}</b><span>왼쪽: 보수 전 / 오른쪽: 보수 후</span></figcaption><div class="pvimg" style="aspect-ratio:${p.w}/${p.h}"><img src="${p.src}" width="${p.w}" height="${p.h}" alt="${esc(p.title)} 보수 전후 비교, AI 재현 이미지" loading="lazy" onerror="this.parentNode.classList.add('fail');this.remove()"><span class="pvfail">이미지를 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 열어 주세요.</span></div><p>${esc(p.note)}</p></figure>`
   ).join('');
 }
+const LC_YEARS = [
+  ['2026', '1차 준공', '커튼월 실링 불량(선)·파라펫 방수 마감 불량(면) 등록 → 보수 · 후속 점검 · 종결, 관리주체 인계', 'HJ-2026-001'],
+  ['2034', '2차 운영 · 8년', '같은 커튼월 접합부 누수 재발(점), 유사 부재 점검에서 6층 실링 불량 확인(선), 옥상 방수 손상(면)', 'HJ-2034-001'],
+  ['2056', '3차 노후화 · 30년', '외벽 균열(선)·박리(면)·박락(면)·철근 부식(점), 균열 폭 측정값 변화 비교', 'HJ-2056-001'],
+];
+function lcPanel(){
+  return `<div class="pvbox lcbox"><div class="pvsw">${LC_YEARS.map(([y, t]) => `<button class="btn sm${S.asOf === y ? ' navy' : ''}" data-lcy="${y}">${y} · ${t}</button>`).join('')}</div>
+    <p class="hint" style="margin:6px 0 0">${esc((LC_YEARS.find(x => x[0] === S.asOf) || ['', '', '연도를 고르면 그 시점의 상태와 누적 기록을 봅니다.'])[2])}</p></div>`;
+}
 function renderDemo(){
   const bar = $('#demoBar'); bar.classList.toggle('hidden', !demo.on); document.body.classList.toggle('demo-on', demo.on); $('#bDemo').classList.toggle('on', demo.on);
   if (!demo.on) return;
   const s = DEMO[demo.step];
   bar.innerHTML = `<div class="dm-steps">${DEMO.map((x, i) => `<button class="${i === demo.step ? 'on' : ''}" data-step="${i}"><b>STEP ${i + 1}</b><span>${esc(x.t)}</span></button>`).join('')}</div>
-    <div class="dm-body"><div><b>STEP ${demo.step + 1}. ${esc(s.t)}</b><p>${esc(s.d)}</p>${s.pv && PV.on ? pvPanel() : ''}<p class="say">설명 포인트 · ${esc(s.say)}</p></div>
+    <div class="dm-body"><div><b>STEP ${demo.step + 1}. ${esc(s.t)}</b><p>${esc(s.d)}</p>${s.pv && PV.on ? pvPanel() : ''}${s.lc && LC.on ? lcPanel() : ''}<p class="say">설명 포인트 · ${esc(s.say)}</p></div>
     <div class="dm-nav"><button class="btn sm" data-dnav="-1" ${demo.step === 0 ? 'disabled' : ''}>◀ 이전</button><button class="btn sm navy" data-dnav="1" ${demo.step === DEMO.length - 1 ? 'disabled' : ''}>다음 ▶</button><button class="btn sm" data-dclose>닫기</button></div></div>`;
 }
 $('#demoBar').addEventListener('click', e => {
@@ -1866,7 +2347,8 @@ $('#demoBar').addEventListener('click', e => {
   if (e.target.closest('[data-pvphotos]')) { if (!PV.on) return; $('#zT').textContent = '보수 전·후 비교 · AI 재현 이미지'; $('#zB').innerHTML = pvPhotoContent(); $('#mZoom').classList.add('on', 'pvz'); return; }
   const ps = e.target.closest('[data-pvst]'); if (ps) { PV.stage = ps.dataset.pvst; pvStart(PV.scope); renderDemo(); return; }
   const pi = e.target.closest('[data-pvins]'); if (pi) { pvStart(PV.scope, pi.checked); renderDemo(); return; }
-  if (e.target.closest('[data-dclose]')) { demo.on = false; pvStop(); renderDemo(); }
+  const ly = e.target.closest('[data-lcy]'); if (ly) { setAsOf(ly.dataset.lcy); const k = LC_YEARS.find(x => x[0] === ly.dataset.lcy); if (k && S.defects.has(k[3])) setTimeout(() => openDefect(k[3], { focus: true }), 60); renderDemo(); return; }
+  if (e.target.closest('[data-dclose]')) { demo.on = false; pvStop(); if (LC.on) lcToggle(false); renderDemo(); }
 });
 $('#bDemo').onclick = () => { demo.on = !demo.on; if (demo.on) runStep(0); else { pvStop(); renderDemo(); } };
 document.addEventListener('keydown', e => { if (e.shiftKey && (e.key === 'D' || e.key === 'd') && !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || '')) && S.role) { e.preventDefault(); $('#bDemo').click(); } });
@@ -1876,23 +2358,30 @@ const PASS_HASH = 'fd68fcf88c30b4df82ec214bb6b559ede1a5d47f3b1f751524177b998bb6b
 const AUTH_KEY = 'hj-auth-v1', ROLE_KEY = 'hj-role-v1';
 async function sha256(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join(''); }
 const EXT = () => window.HJ_AUTH && window.HJ_AUTH.mode === 'supabase';   // 독립 사이트(Supabase) 모드
-if (EXT()) { $('#pin').classList.add('hidden'); $('#lgPwBox').classList.remove('hidden'); const d = $('#lgAdmin .d'); if (d) d.textContent = '관리자 계정 비밀번호를 입력해 주세요. 하자 등록·수정, 처리 단계 변경, 엑셀 가져오기를 할 수 있습니다.'; }
-function savedRole(){ if (EXT()) { try { if (window.HJ_AUTH.hasSession()) return 'admin'; if (sessionStorage.getItem(ROLE_KEY) === 'viewer') return 'viewer'; } catch {} return null; }
+const STAFF_KEY = 'hj-staff-role';
+if (EXT()) {
+  $('#pin').classList.add('hidden'); $('#lgPwBox').classList.remove('hidden');
+  const d = $('#lgAdmin .d'); if (d) d.textContent = '담당자 계정(관리자 · 점검자 · 시공사 · 관리사무소 · 전문기관)으로 로그인합니다. 계정에 등록된 역할에 따라 할 수 있는 작업이 달라집니다.';
+  const t = $('.lgtabs [data-mode=admin]'); if (t) t.textContent = '담당자 로그인'; const h = $('#lgAdmin h2'); if (h) h.textContent = '담당자 로그인'; const g = $('#lgAdmin .lg-go'); if (g) g.textContent = '담당자로 입장 →';
+  try { $('#lgEmail').value = (window.HJ_CONFIG && window.HJ_CONFIG.adminEmail) || ''; } catch {}
+}
+function savedRole(){ if (EXT()) { try { if (window.HJ_AUTH.hasSession()) { const r = sessionStorage.getItem(STAFF_KEY); return ROLES[r] && r !== 'viewer' ? r : 'admin'; } if (sessionStorage.getItem(ROLE_KEY) === 'viewer') return 'viewer'; } catch {} return null; }
   try { if (sessionStorage.getItem(AUTH_KEY) === PASS_HASH) return 'admin'; if (sessionStorage.getItem(ROLE_KEY) === 'viewer') return 'viewer'; } catch {} return null; }
 const pins = $$('#pin input');
 let lgMode = 'admin';
-function setLgMode(m){ lgMode = m; $$('.lgtabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === m)); $('#lgAdmin').classList.toggle('hidden', m !== 'admin'); $('#lgViewer').classList.toggle('hidden', m !== 'viewer'); if (m === 'admin') setTimeout(() => (EXT() ? $('#lgPw') : pins[0]).focus(), 30); else $('#lgView').focus(); }
+function setLgMode(m){ lgMode = m; $$('.lgtabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === m)); $('#lgAdmin').classList.toggle('hidden', m !== 'admin'); $('#lgViewer').classList.toggle('hidden', m !== 'viewer'); if (m === 'admin') setTimeout(() => (EXT() ? ($('#lgEmail').value ? $('#lgPw') : $('#lgEmail')) : pins[0]).focus(), 30); else $('#lgView').focus(); }
 $$('.lgtabs button').forEach(b => b.onclick = () => setLgMode(b.dataset.mode));
 function enter(role){
   S.role = role;
-  try { if (role === 'admin') { sessionStorage.setItem(AUTH_KEY, PASS_HASH); sessionStorage.removeItem(ROLE_KEY); } else { sessionStorage.setItem(ROLE_KEY, 'viewer'); sessionStorage.removeItem(AUTH_KEY); } } catch {}
+  try { if (role !== 'viewer') { if (!EXT()) sessionStorage.setItem(AUTH_KEY, PASS_HASH); else sessionStorage.setItem(STAFF_KEY, role); sessionStorage.removeItem(ROLE_KEY); } else { sessionStorage.setItem(ROLE_KEY, 'viewer'); sessionStorage.removeItem(AUTH_KEY); sessionStorage.removeItem(STAFF_KEY); } } catch {}
   $('#login').classList.add('gone'); document.body.style.overflow = '';
   applyWriteGate(); if (S.drawer) render();
   if (EXT() && S.user) S.user.can('data.write').then(c => { S.canWrite = c === null || c === undefined ? null : !!c; applyWriteGate(); render(); }).catch(() => {});
+  if (EXT() && role !== 'viewer' && window.HJ_AUTH.role) window.HJ_AUTH.role().then(r => { if (r && ROLES[r] && r !== S.role) { S.role = r; try { sessionStorage.setItem(STAFF_KEY, r); } catch {} applyWriteGate(); render(); } }).catch(() => {});
 }
 function lock(){
   if (EXT()) { try { window.HJ_AUTH.signOut(); } catch {} S.canWrite = false; }
-  S.role = null; try { sessionStorage.removeItem(AUTH_KEY); sessionStorage.removeItem(ROLE_KEY); } catch {}
+  S.role = null; try { sessionStorage.removeItem(AUTH_KEY); sessionStorage.removeItem(ROLE_KEY); sessionStorage.removeItem(STAFF_KEY); } catch {}
   pins.forEach(i => i.value = ''); $('#lgMsg').textContent = '';
   $$('.modal.on').forEach(m => m.classList.remove('on')); if (S.drawer) closeDrawer();
   $('#login').classList.remove('gone'); document.body.style.overflow = 'hidden'; setLgMode('admin'); applyWriteGate();
@@ -1906,10 +2395,14 @@ $('#lgForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (lgMode !== 'admin') { enter('viewer'); return; }
   if (EXT()) {
-    const pw = $('#lgPw').value; if (!pw) { $('#lgMsg').textContent = '비밀번호를 입력해 주세요.'; return; }
+    const pw = $('#lgPw').value, em = ($('#lgEmail').value || '').trim(); if (!em || !pw) { $('#lgMsg').textContent = '이메일과 비밀번호를 입력해 주세요.'; return; }
     $('#lgMsg').textContent = '확인 중…';
-    try { await window.HJ_AUTH.signIn(pw); $('#lgPw').value = ''; $('#lgMsg').textContent = ''; enter('admin'); }
-    catch (err) { $('#lgMsg').textContent = '비밀번호가 맞지 않거나 로그인할 수 없습니다. 다시 입력해 주세요.'; $('#lgPw').select(); }
+    try { await window.HJ_AUTH.signIn(pw, em); }
+    catch (err) { $('#lgMsg').textContent = '이메일 또는 비밀번호가 맞지 않거나 로그인할 수 없습니다. 다시 입력해 주세요.'; $('#lgPw').select(); return; }
+    let r = null; try { r = window.HJ_AUTH.role ? await window.HJ_AUTH.role() : 'admin'; } catch { r = null; }
+    $('#lgPw').value = '';
+    if (!r || !ROLES[r] || r === 'viewer') { $('#lgMsg').textContent = ''; try { await window.HJ_AUTH.signOut(); } catch {} toast('담당자 역할이 등록되지 않은 계정입니다. 보기 전용으로 들어갑니다. (관리자에게 역할 등록을 요청하세요)'); enter('viewer'); return; }
+    $('#lgMsg').textContent = ''; enter(r);
     return;
   }
   const code = pins.map(p => p.value).join('');
@@ -1924,7 +2417,7 @@ $('#bLogout').onclick = lock;
 
 /* ---------- boot ---------- */
 async function boot(){
-  route(); render(); applyWriteGate();
+  route(); render(); applyWriteGate(); renderAsOf(); viewBanner();
   const [db, user, assets, downloads] = await Promise.all([cap('db'), cap('user'), cap('assets'), cap('downloads')]);
   Object.assign(S, { db, user, assets, downloads });
   $('#bExport').classList.toggle('hidden', !downloads);
@@ -1943,14 +2436,14 @@ async function boot(){
     sched();
   }, () => { S.loadedM = true; clearTimeout(timer); banner('부재 데이터를 불러오지 못했습니다. 페이지를 다시 열어 주세요.'); sched(); });
   db.collection('defects').onSnapshot(snap => {
-    const real = new Map(snap.docs.map(d => { const x = d.data(); return [d.id, { ...x, id: d.id }]; }));
-    if (PV.on) { PV.real = real; pvApply(); } else S.defects = real;
+    RAW.defects = new Map(snap.docs.map(d => { const x = d.data(); return [d.id, { ...x, id: d.id }]; }));
+    rebuild(); renderAsOf();
     if (!snap.metadata.fromCache) { S.loadedD = true; settle(); }
     sched();
   }, () => { S.loadedD = true; clearTimeout(timer); banner('하자 데이터를 불러오지 못했습니다. 페이지를 다시 열어 주세요.'); sched(); });
   db.collection('inspections').onSnapshot(snap => {
-    const real = new Map(snap.docs.map(d => [d.id, d.data()]));
-    if (PV.on) { PV.realInsp = real; pvApply(); } else S.insp = real;
+    RAW.insp = new Map(snap.docs.map(d => [d.id, d.data()]));
+    rebuild();
     if (!snap.metadata.fromCache) S.loadedI = true;
     sched();
   }, () => { S.loadedI = true; });
@@ -1964,7 +2457,7 @@ boot();
 })();
 </script>
 
-<script type="module" src="viewer3d.js?v=20261105b" onerror="document.getElementById('v3dMsg').textContent='3D 모듈을 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'"></script>
-<script>setTimeout(() => { if (!window.HJ3D) { const m = document.getElementById('v3dMsg'); if (m) m.textContent = '3D 모델을 불러오지 못했습니다. 새로고침해 주세요.'; } }, 12000);</script>
+<script type="module" src="viewer_ifc.js?v=20261130b" onerror="document.getElementById('v3dMsg').textContent='3D 모듈을 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'"></script>
+<script>setTimeout(() => { if (!window.HJ3D || !(window.HJ3D.ready || (window.HJ3D.info && window.HJ3D.info().err))) { const m = document.getElementById('v3dMsg'); if (m && !m.classList.contains('hide')) m.textContent = 'IFC 모델을 아직 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'; } }, 25000);</script>
 </body>
 </html>

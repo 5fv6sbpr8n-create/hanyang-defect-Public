@@ -533,7 +533,7 @@ body.lc-on .vbanner{background:rgba(244,162,97,.16);border-color:rgba(244,162,97
 @media (max-width:760px){.asof input[type=range]{width:100px}.asof .grow{display:none}.pickbar .pb{margin-left:0}}
 </style>
 <script src="config.js"></script>
-<script src="hj-backend.js"></script>
+<script src="hj-backend.js?v=20261130c"></script>
 </head>
 <body>
 <div id="login" role="dialog" aria-label="한양빌딩 하자관리 로그인">
@@ -2362,8 +2362,6 @@ if (EXT()) {
     $('#lgAdmin .d').textContent = em ? '담당자 계정(관리자 · 점검자 · 시공사 · 관리사무소 · 전문기관)의 이메일과 비밀번호로 로그인합니다. 계정에 등록된 역할에 따라 할 수 있는 작업이 달라집니다.' : '담당자 비밀번호 4자리를 입력해 주세요. 하자 등록·수정, 처리 단계 변경, 점검 결과 기록을 할 수 있습니다.';
     $('#lgOther').textContent = em ? '4자리 비밀번호로 로그인' : '다른 담당자 계정(이메일)으로 로그인'; (em ? $('#lgPw') : pins[0]).focus(); };
 }
-// 4자리 비밀번호 → Supabase 계정 비밀번호 (Supabase는 6자 이상만 허용하므로 앞에 'hanyang'을 붙여 보냄)
-const PIN_PW = code => 'hanyang' + code;
 function savedRole(){ if (EXT()) { try { if (window.HJ_AUTH.hasSession()) { const r = sessionStorage.getItem(STAFF_KEY); return ROLES[r] && r !== 'viewer' ? r : 'admin'; } } catch {} return null; }
   try { if (sessionStorage.getItem(AUTH_KEY) === PASS_HASH) return 'admin'; } catch {} return null; }
 const pins = $$('#pin input');
@@ -2394,11 +2392,11 @@ $('#lgForm').addEventListener('submit', async e => {
   if (lgMode !== 'admin') { enter('viewer'); return; }
   if (EXT()) {
     const byPin = $('#lgPwBox').classList.contains('hidden');
-    let pw, em;
-    if (byPin) { const code = pins.map(p => p.value).join(''); if (code.length < 4) { $('#lgMsg').textContent = '4자리를 모두 입력해 주세요.'; return; } pw = PIN_PW(code); em = (window.HJ_CONFIG && window.HJ_CONFIG.adminEmail) || ''; }
+    let pw, em, code;
+    if (byPin) { code = pins.map(p => p.value).join(''); if (code.length < 4) { $('#lgMsg').textContent = '4자리를 모두 입력해 주세요.'; return; } }
     else { pw = $('#lgPw').value; em = ($('#lgEmail').value || '').trim(); if (!em || !pw) { $('#lgMsg').textContent = '이메일과 비밀번호를 입력해 주세요.'; return; } }
     $('#lgMsg').textContent = '확인 중…';
-    try { await window.HJ_AUTH.signIn(pw, em); }
+    try { if (byPin) await window.HJ_AUTH.signInPin(code); else await window.HJ_AUTH.signIn(pw, em); }
     catch (err) {
       if (byPin) { const p = $('#pin'); p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad'); $('#lgMsg').textContent = '비밀번호가 맞지 않거나 로그인할 수 없습니다. 다시 입력해 주세요.'; pins.forEach(x => x.value = ''); pins[0].focus(); }
       else { $('#lgMsg').textContent = '이메일 또는 비밀번호가 맞지 않거나 로그인할 수 없습니다. 다시 입력해 주세요.'; $('#lgPw').select(); }

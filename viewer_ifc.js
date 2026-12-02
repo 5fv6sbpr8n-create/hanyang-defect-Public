@@ -91,10 +91,16 @@ async function loadIfc(){
       if (sites.size()) {
         const st = api.GetLine(mid, sites.get(0));
         const lat = ang(st.RefLatitude), lon = ang(st.RefLongitude);
-        let north = 0;
+        let north = 0, shared = null;
         const ctx = api.GetLineIDsWithType(mid, WEBIFC.IFCGEOMETRICREPRESENTATIONCONTEXT);
-        for (let i = 0; i < ctx.size(); i++) { const c = api.GetLine(mid, ctx.get(i)); const tn = c.TrueNorth && c.TrueNorth.value ? api.GetLine(mid, c.TrueNorth.value) : null; const r = tn && tn.DirectionRatios ? tn.DirectionRatios.map(num) : null; if (r && r.length >= 2) { north = Math.atan2(r[0], r[1]) * 180 / Math.PI; break; } }
-        if (lat != null && lon != null) model.site = { lat, lon, elev: (num(st.RefElevation) || 0) * scale, north: Math.round(north * 1e6) / 1e6, name: st.Name ? st.Name.value : '' };
+        for (let i = 0; i < ctx.size(); i++) {
+          const c = api.GetLine(mid, ctx.get(i));
+          const tn = c.TrueNorth && c.TrueNorth.value ? api.GetLine(mid, c.TrueNorth.value) : null; const r = tn && tn.DirectionRatios ? tn.DirectionRatios.map(num) : null;
+          // 레빗 공유좌표: 표현 컨텍스트 원점(WorldCoordinateSystem)에 공유좌표 E·N·표고가 들어옴 (내부 좌표 기준 내보내기)
+          try { const w = c.WorldCoordinateSystem && c.WorldCoordinateSystem.value ? api.GetLine(mid, c.WorldCoordinateSystem.value) : null; const lc = w && w.Location ? api.GetLine(mid, w.Location.value) : null; const q = lc && lc.Coordinates ? lc.Coordinates.map(num) : null; if (q && (Math.abs(q[0]) > 1 || Math.abs(q[1]) > 1)) shared = { e: q[0] * scale, n: q[1] * scale, h: (q[2] || 0) * scale }; } catch {}
+          if (r && r.length >= 2) { north = Math.atan2(r[0], r[1]) * 180 / Math.PI; break; }
+        }
+        if (lat != null && lon != null) model.site = { lat, lon, elev: (num(st.RefElevation) || 0) * scale, north: Math.round(north * 1e6) / 1e6, shared, name: st.Name ? st.Name.value : '' };
       }
     } catch (e) { console.warn('IFC 대지 위치를 읽지 못했습니다', e); }
     const storeyOf = new Map();

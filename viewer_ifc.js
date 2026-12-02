@@ -33,9 +33,13 @@ const ctl = new OrbitControls(cam, renderer.domElement);
 ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.maxPolarAngle = Math.PI * 0.52; ctl.minDistance = 4; ctl.maxDistance = 220;
 const HOME = { pos: new THREE.Vector3(46, 34, 56), tgt: new THREE.Vector3(18, 11, -9) };
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0xcfd6df, 1.15));
+const hemi = new THREE.HemisphereLight(0xffffff, 0xcfd6df, 1.15); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-30, 60, 40); scene.add(sun);
 const fill = new THREE.DirectionalLight(0xffffff, 0.45); fill.position.set(40, 20, -30); scene.add(fill);
+/* 부재 단독 보기(입면·평면): 레이어 1에 올린 부재만 정사영 카메라로 그림 */
+const SOLO = 1;
+[hemi, sun, fill].forEach(l => l.layers.enable(SOLO));
+const ocam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 600); ocam.layers.set(SOLO);
 
 const ghostMat = new THREE.MeshStandardMaterial({ color: 0xC9CDD3, roughness: 0.9, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
 const stMat = {}; for (const k of Object.keys(COL)) stMat[k] = new THREE.MeshStandardMaterial({ color: COL[k], roughness: 0.4, metalness: 0.05, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
@@ -190,6 +194,7 @@ function outward(bb){
 /* info: Map eid -> { st, n }, sel: eid|null, iso: 상태키|null, marks: [{ id, kind, pts:[[x,y,z]](IFC m), tone:'open'|'done'|'closed', n, eid }] */
 function update({ members: ms, info, sel, iso, marks, markSel }){
   lastMembers = ms; if (zoomEid && String(sel) !== zoomEid) zoomEid = null;
+  if (solo && String(sel) !== solo.eid) soloOff();
   if (!model.ok) { cur.sel = sel; cur.iso = iso; cur.marks = marks || []; cur.markSel = markSel || null; return; }
   linkMembers(ms);
   const focusMode = !!(sel || iso || markSel);
@@ -256,7 +261,7 @@ function drawMarks(){
     const col = isSel ? MARK.sel : MARK[mk.tone] || MARK.open;
     const dim = cur.markSel && !isSel ? 0.35 : 1;
     const pts = liftPts(mk.pts, n, 0.06);
-    if (!pts.every(p => clipVisible(p.y))) continue;
+    if (!(solo && String(mk.eid) === solo.eid) && !pts.every(p => clipVisible(p.y))) continue;
     if (mk.kind === 'point') {
       const g = new THREE.Group(); const s = new THREE.Mesh(new THREE.SphereGeometry(isSel ? 0.26 : 0.2, 18, 14), new THREE.MeshBasicMaterial({ color: col, transparent: dim < 1, opacity: dim })); s.position.copy(pts[0]); g.add(s);
       if (n) { const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.44, 32), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.8 * dim })); ring.position.copy(pts[0]); ring.lookAt(pts[0].clone().add(n)); g.add(ring); }
@@ -267,6 +272,7 @@ function drawMarks(){
       const g = new THREE.Group(); const poly = polygon(pts, n, col, 0.38 * dim); if (poly) g.add(poly);
       g.add(tube([...pts, pts[0]], col, isSel ? 0.05 : 0.035, dim)); g.userData.markId = mk.id; markGroup.add(g);
     }
+    if (solo && String(mk.eid) === solo.eid) { const last = markGroup.children[markGroup.children.length - 1]; if (last) last.traverse(x => x.layers.enable(SOLO)); }
     if (mk.label) { const sp = labelSprite(mk.label, col); const c = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / pts.length); sp.position.copy(c).add(n ? n.clone().multiplyScalar(0.7) : new THREE.Vector3(0, 0.7, 0)); sp.material.opacity = dim; markGroup.add(sp); }
   }
 }
@@ -293,6 +299,7 @@ const clipLo = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), clipHi = new THRE
 let band = null;
 function clipVisible(y){ return !band || (y >= band[0] - 0.01 && y <= band[1] + 0.01); }
 function setFloor(v){
+  if (solo) soloOff();
   cur.floor = String(v);
   if (cur.floor === 'all' || !model.storeys.length) { band = null; renderer.clippingPlanes = []; fly(HOME.tgt, HOME.pos); }
   else {
@@ -329,29 +336,150 @@ function focus(eid, opt = {}){
 }
 /* 위치 표시 말풍선: 부재 위에 붙어 화면을 돌려도 따라감 */
 const loc = document.createElement('div'); loc.className = 'v3loc'; loc.style.display = 'none'; host.appendChild(loc);
+const lead = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); lead.setAttribute('class', 'v3lead'); host.appendChild(lead);
 let locAt = null, locEid = null, zoomEid = null;
+/* 위치 정보 카드: 부재 위에 띄우지 않고 화면 모서리에 두고, 부재 윗변의 작은 점과 가는 선으로만 연결 (하자 부위를 가리지 않게) */
 function locate(eid, html){
   const o = eid != null && members.get(String(eid));
-  if (!o || !html) { locAt = null; locEid = null; loc.style.display = 'none'; return false; }
-  const c = focusTarget(o), top = o.bb.max.y - o.bb.min.y < 1.6;
-  locAt = top ? c.clone().setY(o.bb.max.y + 0.2) : c.clone().add(outward(o.bb).multiplyScalar(0.25));
-  if (zoomEid === String(eid) && !top) locAt.y = Math.min(o.bb.max.y, c.y + 1.6);   // 확대 중에는 말풍선을 부재 위쪽에
-  locEid = String(eid); loc.innerHTML = html; loc.style.display = 'block'; placeLoc(); needs = true; return true;
+  if (!o || !html) { locAt = null; locEid = null; loc.style.display = 'none'; lead.innerHTML = ''; return false; }
+  locEid = String(eid); loc.innerHTML = html; loc.style.display = 'block'; anchorFor(o); placeLoc(); needs = true; return true;
+}
+function anchorFor(o){
+  if (solo && solo.o === o) { locAt = solo.c.clone().add(solo.up.clone().multiplyScalar(solo.fh / 2)); return; }
+  const c = focusTarget(o), size = o.bb.getSize(new THREE.Vector3()), top = size.y < 1.6;
+  locAt = top ? c.clone().setY(o.bb.max.y + 0.05) : c.clone().add(outward(o.bb).multiplyScalar(0.2)).setY(Math.min(o.bb.max.y, c.y + 1.6));
 }
 const _lv = new THREE.Vector3();
+const prj = v => { _lv.copy(v).project(solo ? ocam : cam); return [(_lv.x + 1) / 2 * host.clientWidth, (1 - _lv.y) / 2 * host.clientHeight, _lv.z]; };
 function placeLoc(){
-  if (!locAt) return;
-  const o = members.get(locEid);
-  const vis = o && o.meshes.some(m => visibleDeep(m)) && clipVisible(locAt.y);
-  _lv.copy(locAt).project(cam);
-  if (!vis || _lv.z > 1 || Math.abs(_lv.x) > 1.05 || Math.abs(_lv.y) > 1.05) { loc.style.visibility = 'hidden'; return; }
+  let svg = '';
   const w = host.clientWidth, h = host.clientHeight;
-  const ax = (_lv.x + 1) / 2 * w, ay = (1 - _lv.y) / 2 * h, cw = loc.offsetWidth, ch = loc.offsetHeight;
-  const cx = Math.max(cw / 2 + 6, Math.min(w - cw / 2 - 6, ax));   // 말풍선은 화면 안에, 화살표는 부재를 가리킴
-  loc.style.visibility = 'visible'; loc.style.left = cx + 'px'; loc.style.top = ay + 'px';
-  loc.style.setProperty('--ax', Math.max(-cw / 2 + 10, Math.min(cw / 2 - 10, ax - cx)) + 'px');
-  loc.classList.toggle('flip', ay < ch + 46);
+  if (solo) svg += soloDims(w, h);
+  if (!locAt) { lead.innerHTML = svg; return; }
+  const o = members.get(locEid);
+  const vis = o && (solo ? solo.o === o : (o.meshes.some(m => visibleDeep(m)) && clipVisible(locAt.y)));
+  const [ax, ay, az] = prj(locAt);
+  const cw = loc.offsetWidth, ch = loc.offsetHeight;
+  // 카드 자리: 오른쪽 위 → (가리면) 왼쪽 위(배지 아래) → 오른쪽 아래(범례 위)
+  const bb = solo ? soloBar.offsetTop + soloBar.offsetHeight + 8 : 0;   // 단독 보기 도구줄 아래
+  const cands = solo ? [[w - cw - 10, bb], [w - cw - 10, h - ch - 58]] : [[w - cw - 10, 10], [10, 46], [w - cw - 10, h - ch - 58]];
+  const hit = (x, y) => ax > x - 18 && ax < x + cw + 18 && ay > y - 18 && ay < y + ch + 18;
+  const [lx, ly] = cands.find(([x, y]) => !hit(x, y)) || cands[0];
+  loc.style.visibility = 'visible'; loc.style.left = lx + 'px'; loc.style.top = ly + 'px';
+  if (vis && az <= 1 && ax > -20 && ax < w + 20 && ay > -20 && ay < h + 20) {
+    const ex = Math.max(lx, Math.min(lx + cw, ax)), ey = Math.max(ly, Math.min(ly + ch, ay));   // 카드 테두리에서 가장 가까운 점
+    svg += `<line x1="${ex}" y1="${ey}" x2="${ax}" y2="${ay}" stroke="#14181E" stroke-width="1.2" stroke-dasharray="4 3" opacity=".75"/><circle cx="${ax}" cy="${ay}" r="4.5" fill="#2F7CF6" stroke="#fff" stroke-width="2"/>`;
+  }
+  lead.innerHTML = svg;
 }
+/* ---------- 부재 단독 보기 (입면 · 평면) ---------- */
+let solo = null;   // { eid, o, mode, c, n, up, right, fwd, fw, fh, center, s, clip }
+const soloBar = document.createElement('div'); soloBar.className = 'v3solo'; soloBar.style.display = 'none'; host.appendChild(soloBar);
+const DIR16 = ['북', '북북동', '북동', '동북동', '동', '동남동', '남동', '남남동', '남', '남남서', '남서', '서남서', '서', '서북서', '북서', '북북서'];
+const trueNorth = () => { const t = window.HJ3D_north ? +window.HJ3D_north() : NaN; return isFinite(t) ? t : (model.site && isFinite(+model.site.north) ? +model.site.north : 0); };
+function setSoloLayer(o, on){ o.meshes.forEach(m => m.traverse(x => on ? x.layers.enable(SOLO) : x.layers.disable(SOLO))); }
+function soloOn(eid, mode){
+  const o = members.get(String(eid)); if (!o || !model.ok) return false;
+  if (pick) pickCancel();
+  if (solo && solo.o !== o) soloOff(true);
+  const size = o.bb.getSize(new THREE.Vector3()), c = o.bb.getCenter(new THREE.Vector3()), mc = model.bbox.getCenter(new THREE.Vector3());
+  if (!mode) mode = size.y < 1.6 && Math.min(size.x, size.z) > 2 ? 'plan' : 'elev';
+  if (!solo) { solo = { eid: String(eid), o, clip: renderer.clippingPlanes }; setSoloLayer(o, true); renderer.clippingPlanes = []; ctl.enabled = false; tw = null; tip.style.display = 'none'; }
+  let n, up, fwd;
+  if (mode === 'plan') { fwd = new THREE.Vector3(0, -1, 0); up = new THREE.Vector3(0, 0, -1); n = new THREE.Vector3(0, 1, 0); }
+  else {
+    // 얇은 방향 = 입면의 법선, 건물 바깥쪽을 향하게
+    n = size.x < size.z ? new THREE.Vector3(Math.sign(c.x - mc.x) || 1, 0, 0) : new THREE.Vector3(0, 0, Math.sign(c.z - mc.z) || 1);
+    fwd = n.clone().negate(); up = new THREE.Vector3(0, 1, 0);
+  }
+  const right = new THREE.Vector3().crossVectors(fwd, up).normalize();
+  Object.assign(solo, { mode, c, n, up, right, fwd, fw: Math.abs(size.dot(right)), fh: Math.abs(size.dot(up)), zoom: 1 });
+  drawMarks();
+  window.HJ3D_soloChanged && window.HJ3D_soloChanged(solo.eid, mode);
+  renderSoloBar(); frameSolo(); return true;
+}
+function soloOff(quiet){
+  if (!solo) return;
+  const eid = solo.eid; setSoloLayer(solo.o, false); renderer.clippingPlanes = solo.clip; solo = null;
+  ctl.enabled = true; soloBar.style.display = 'none'; drawMarks();
+  if (locEid) { const o = members.get(locEid); if (o) anchorFor(o); }
+  if (!quiet && window.HJ3D_soloChanged) window.HJ3D_soloChanged(eid, null);
+  needs = true;
+}
+function frameSolo(){
+  if (!solo) return;
+  const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+  const cw = loc.style.display !== 'none' ? loc.offsetWidth : 0;
+  // 치수선·카드·범례 자리를 비워 두고, 카드 옆(왼쪽)과 카드 아래 중 부재를 더 크게 그릴 수 있는 쪽에 배치
+  const T = soloBar.offsetTop + soloBar.offsetHeight + 30, L = 64, B = 96, ch = cw ? loc.offsetHeight : 0;
+  const regs = [[L, T, w - L - (cw ? cw + 24 : 64), h - T - B]];
+  if (cw) regs.push([L, T + ch + 12, w - L - 64, h - T - ch - 12 - B]);
+  let best = null;
+  for (const [x, y, aw, ah] of regs) { if (aw < 80 || ah < 60) continue; const sc = Math.max(solo.fw / aw, solo.fh / ah, 0.001) / 0.9; if (!best || sc < best[0]) best = [sc, x + aw / 2, y + ah / 2]; }
+  if (!best) best = [Math.max(solo.fw / (w - 2 * L), solo.fh / (h - T - B), 0.001) / 0.9, w / 2, T + (h - T - B) / 2];
+  const [s, xm, ym] = best;
+  solo.s = s; solo.zoom = 1;
+  solo.center = solo.c.clone().add(solo.right.clone().multiplyScalar((w / 2 - xm) * s)).add(solo.up.clone().multiplyScalar(-(h / 2 - ym) * s));
+  applySolo(); anchorFor(solo.o);
+}
+function applySolo(){
+  const w = host.clientWidth, h = host.clientHeight, k = solo.s / solo.zoom;
+  ocam.left = -w / 2 * k; ocam.right = w / 2 * k; ocam.top = h / 2 * k; ocam.bottom = -h / 2 * k;
+  ocam.up.copy(solo.up); ocam.position.copy(solo.center).addScaledVector(solo.fwd, -200); ocam.lookAt(solo.center);
+  ocam.updateProjectionMatrix(); ocam.updateMatrixWorld(); needs = true;
+}
+function soloDims(w, h){
+  const { c, right, up, fw, fh } = solo;
+  const P = (a, b) => prj(c.clone().addScaledVector(right, a * fw / 2).addScaledVector(up, b * fh / 2));
+  const [x0, y0] = P(-1, -1), [x1] = P(1, -1), [, y1] = P(-1, 1);
+  const by = y0 + 24, lx = x0 - 24, t = 6;
+  const plan = solo.mode === 'plan';
+  const lab = (x, y, txt, rot) => `<text x="${x}" y="${y}" ${rot ? `transform="rotate(-90 ${x} ${y})"` : ''} text-anchor="middle" font-size="12" font-weight="600" fill="#14181E" paint-order="stroke" stroke="#F4F6F9" stroke-width="4">${txt}</text>`;
+  let g = `<g stroke="#4A5563" stroke-width="1.1" fill="none">
+    <line x1="${x0}" y1="${by}" x2="${x1}" y2="${by}"/><line x1="${x0}" y1="${by - t}" x2="${x0}" y2="${by + t}"/><line x1="${x1}" y1="${by - t}" x2="${x1}" y2="${by + t}"/>
+    <line x1="${x0}" y1="${y0 + 4}" x2="${x0}" y2="${by + t}" stroke-dasharray="2 3" opacity=".6"/><line x1="${x1}" y1="${y0 + 4}" x2="${x1}" y2="${by + t}" stroke-dasharray="2 3" opacity=".6"/>
+    <line x1="${lx}" y1="${y0}" x2="${lx}" y2="${y1}"/><line x1="${lx - t}" y1="${y0}" x2="${lx + t}" y2="${y0}"/><line x1="${lx - t}" y1="${y1}" x2="${lx + t}" y2="${y1}"/>
+    <line x1="${x0 - 4}" y1="${y0}" x2="${lx - t}" y2="${y0}" stroke-dasharray="2 3" opacity=".6"/><line x1="${x0 - 4}" y1="${y1}" x2="${lx - t}" y2="${y1}" stroke-dasharray="2 3" opacity=".6"/></g>`;
+  g += lab((x0 + x1) / 2, by + 17, `${plan ? '' : '폭 '}${fw.toFixed(2)} m`) + lab(lx - 9, (y0 + y1) / 2, `${plan ? '' : '높이 '}${fh.toFixed(2)} m`, true);
+  // 방위: 평면은 진북 화살표, 입면은 바라보는 방향
+  const t0 = trueNorth() * Math.PI / 180;
+  if (plan) {
+    const nx = Math.sin(t0), ny = -Math.cos(t0), ax = w - 34, ay = h - 96;
+    g += `<g transform="translate(${ax} ${ay})"><circle r="19" fill="rgba(255,255,255,.92)" stroke="#C9D0DA"/><line x1="${-nx * 12}" y1="${-ny * 12}" x2="${nx * 12}" y2="${ny * 12}" stroke="#14181E" stroke-width="1.6"/><path d="M${nx * 14} ${ny * 14} L${nx * 5 - ny * 5} ${ny * 5 + nx * 5} L${nx * 5 + ny * 5} ${ny * 5 - nx * 5}Z" fill="#D93A35"/><text x="${nx * 26}" y="${ny * 26 + 4}" font-size="11" font-weight="700" text-anchor="middle" fill="#14181E">N</text></g>`;
+  }
+  return g;
+}
+function facingName(){
+  if (!solo || solo.mode !== 'elev') return '';
+  const t = trueNorth() * Math.PI / 180, nx = solo.n.x, ny = -solo.n.z;   // three → IFC 평면
+  const dN = nx * Math.sin(t) + ny * Math.cos(t), dE = nx * Math.cos(t) - ny * Math.sin(t);
+  const deg = (Math.atan2(dE, dN) * 180 / Math.PI + 360) % 360;
+  return `${DIR16[Math.round(deg / 22.5) % 16]}향`;
+}
+function renderSoloBar(){
+  if (!solo) { soloBar.style.display = 'none'; return; }
+  const f = facingName();
+  soloBar.innerHTML = `<span class="st">부재 단독 보기 · <b>${solo.o.mark || solo.eid}</b> · ${solo.mode === 'plan' ? '평면 (위에서 본 모습)' : `입면 (${f} 면을 정면에서 본 모습)`}</span>
+    <button data-sv="elev" class="${solo.mode === 'elev' ? 'on' : ''}">입면</button><button data-sv="plan" class="${solo.mode === 'plan' ? 'on' : ''}">평면</button><button data-sv="fit" title="화면에 맞추기">맞춤</button><button data-sv="off" class="x">✕ 3D로 돌아가기</button>`;
+  soloBar.style.display = 'flex';
+}
+soloBar.addEventListener('click', e => { const b = e.target.closest('[data-sv]'); if (!b || !solo) return; const v = b.dataset.sv; if (v === 'off') soloOff(); else if (v === 'fit') frameSolo(); else soloOn(solo.eid, v); });
+soloBar.addEventListener('pointerdown', e => e.stopPropagation());
+/* 단독 보기에서는 휠 = 확대·축소(커서 기준), 끌기 = 이동 */
+renderer.domElement.addEventListener('wheel', e => {
+  if (!solo) return; e.preventDefault();
+  const r = renderer.domElement.getBoundingClientRect(), w = r.width, h = r.height, dx = e.clientX - r.left - w / 2, dy = e.clientY - r.top - h / 2;
+  const k1 = solo.s / solo.zoom; solo.zoom = Math.max(0.3, Math.min(40, solo.zoom * Math.pow(1.0015, -e.deltaY))); const k2 = solo.s / solo.zoom;
+  solo.center.addScaledVector(solo.right, dx * (k1 - k2)).addScaledVector(solo.up, -dy * (k1 - k2)); applySolo();
+}, { passive: false });
+let soloDrag = null;
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!solo || !soloDrag || !(e.buttons & 7)) { soloDrag = null; return; }
+  const k = solo.s / solo.zoom; solo.center.addScaledVector(solo.right, -(e.clientX - soloDrag[0]) * k).addScaledVector(solo.up, (e.clientY - soloDrag[1]) * k);
+  soloDrag = [e.clientX, e.clientY]; applySolo();
+});
+renderer.domElement.addEventListener('pointerdown', e => { if (solo) soloDrag = [e.clientX, e.clientY]; });
+document.addEventListener('keydown', e => { if (solo && !pick && e.key === 'Escape') { e.stopPropagation(); soloOff(); } }, true);
 /* 지구 좌표 등으로 받은 IFC 좌표에서 가장 가까운 관리 부재 찾기 (부재 상자 기준) */
 function nearest(p, eid){
   const v = toThree(p); let best = null;
@@ -374,17 +502,18 @@ const floorOf = eid => { const o = members.get(String(eid)); return o ? o.f : nu
 function visibleDeep(o){ while (o) { if (!o.visible) return false; o = o.parent; } return true; }
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let hover = null, down = null;
 function hitAt(e){
-  const r = renderer.domElement.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, cam);
+  const r = renderer.domElement.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, solo ? ocam : cam); ray.layers.set(solo ? SOLO : 0);
   const hits = ray.intersectObjects(pickables.filter(visibleDeep), false).filter(h => clipVisible(h.point.y) && (pick || h.object.material !== ghostMat));
   return hits[0] || null;
 }
 function markAt(e){
-  const r = renderer.domElement.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, cam);
+  const r = renderer.domElement.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, solo ? ocam : cam); ray.layers.set(solo ? SOLO : 0);
   const h = ray.intersectObjects(markGroup.children, true)[0]; if (!h) return null;
   let o = h.object; while (o && !o.userData.markId) o = o.parent; return o ? o.userData.markId : null;
 }
 renderer.domElement.addEventListener('pointermove', e => {
   if (pick) { pickMove(e); return; }
+  if (solo) { const mk = markAt(e); renderer.domElement.style.cursor = mk ? 'pointer' : (soloDrag ? 'grabbing' : 'grab'); if (mk && window.HJ3D_markInfo) showTip(e, window.HJ3D_markInfo(mk)); else tip.style.display = 'none'; return; }
   const mk = markAt(e); const h = mk ? null : hitAt(e); const eid = h && h.object.userData.eid;
   renderer.domElement.style.cursor = mk || eid ? 'pointer' : '';
   if (mk) { const t = window.HJ3D_markInfo ? window.HJ3D_markInfo(mk) : mk; showTip(e, t); }
@@ -402,10 +531,11 @@ renderer.domElement.addEventListener('pointerup', e => {
   if (!down) return; const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6; down = null; if (moved) return;
   if (pick) { pickClick(e); return; }
   const mk = markAt(e); if (mk && window.HJ_openMark) { window.HJ_openMark(mk); return; }
+  if (solo) return;
   const h = hitAt(e); const eid = h && h.object.userData.eid;
   if (!eid) return;
-  // 이미 선택된 부재를 한 번 더 누르면 그 부재로 확대
-  if (cur.sel != null && String(cur.sel) === String(eid)) { focus(eid, { close: true, ms: 700 }); window.HJ3D_zoomed && window.HJ3D_zoomed(eid); return; }
+  // 이미 선택된 부재를 한 번 더 누르면 그 부재만 입면·평면으로
+  if (cur.sel != null && String(cur.sel) === String(eid)) { soloOn(eid); return; }
   if (window.HJ_openMember) window.HJ_openMember(eid, 'from3d');
 });
 renderer.domElement.addEventListener('dblclick', e => { if (pick && (pick.kind === 'line' || pick.kind === 'area')) { e.preventDefault(); pickFinish(); } });
@@ -416,6 +546,7 @@ const bar = document.createElement('div'); bar.className = 'pickbar hidden'; hos
 const KN = { element: '부재', point: '점', line: '선', area: '면' };
 function startPick(opt){
   if (!model.ok) return false;
+  if (solo) soloOff();
   pick = { kind: opt.kind || 'point', pts: [], n: null, eid: null, cb: opt.onDone, cancel: opt.onCancel, hint: opt.hint || '' };
   tip.style.display = 'none'; renderPickBar(); needs = true; return true;
 }
@@ -474,18 +605,19 @@ document.addEventListener('keydown', e => { if (!pick) return; if (e.key === 'Es
 /* ---------- 렌더 루프 ---------- */
 let needs = true;
 function resize(){ const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); needs = true; }
-new ResizeObserver(resize).observe(host); resize();
+new ResizeObserver(() => { resize(); if (solo) frameSolo(); }).observe(host); resize();
 ctl.addEventListener('change', () => { needs = true; });
 const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 (function loop(){
   requestAnimationFrame(loop);
   if (tw) { const k = Math.min(1, (performance.now() - tw.t0) / tw.ms), e = ease(k); ctl.target.lerpVectors(tw.a.t, tw.b.t, e); cam.position.lerpVectors(tw.a.p, tw.b.p, e); needs = true; if (k >= 1) tw = null; }
-  const moved = ctl.update();
-  if (needs || moved) { renderer.render(scene, cam); placeLoc(); needs = false; }
+  const moved = solo ? false : ctl.update();
+  if (needs || moved) { renderer.render(scene, solo ? ocam : cam); placeLoc(); needs = false; }
 })();
 
 window.HJ3D = {
   update, setFloor, focus, focusPoint, floorOf, startPick, cancelPick: pickCancel, locate, nearest,
+  solo: (eid, mode) => soloOn(eid, mode), soloOff: () => soloOff(), get soloView(){ return solo ? { eid: solo.eid, mode: solo.mode } : null; },
   get located(){ return locEid; }, get zoomed(){ return zoomEid; },
   modelBox(){ if (!model.ok) return null; const a = model.bbox.min, b = model.bbox.max; return { min: [a.x, -b.z, a.y], max: [b.x, -a.z, b.y] }; },
   home: () => fly(HOME.tgt, HOME.pos),

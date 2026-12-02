@@ -168,6 +168,13 @@ img.emb{width:46px;height:46px;flex:none;display:block;filter:drop-shadow(0 2px 
 #v3d{width:100%;height:520px}
 #v3d canvas{display:block;width:100%!important;height:100%!important}
 .v3dtip{position:absolute;display:none;pointer-events:none;background:#1B1F24;color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;z-index:2}
+.v3loc{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 34px));background:#14181E;color:#fff;border-radius:9px;padding:8px 11px;font-size:12px;line-height:1.45;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.28);pointer-events:none}
+.v3loc::after{content:"";position:absolute;left:calc(50% + var(--ax,0px));top:100%;width:2px;height:28px;background:#14181E;transform:translateX(-50%)}
+.v3loc::before{content:"";position:absolute;left:calc(50% + var(--ax,0px));top:calc(100% + 26px);width:10px;height:10px;border-radius:50%;background:#2F7CF6;border:2px solid #fff;transform:translateX(-50%);box-shadow:0 0 0 3px rgba(47,124,246,.35)}
+.v3loc.flip{transform:translate(-50%,34px)}.v3loc.flip::after{top:auto;bottom:100%}.v3loc.flip::before{top:auto;bottom:calc(100% + 26px)}
+.v3loc .lh{color:#8FC1FF;font-size:11.5px}.v3loc .lt{border-collapse:collapse;width:auto;min-width:0;margin-top:5px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}.v3loc .lt td{padding:1.5px 0;vertical-align:top;border:0;background:none}.v3loc .lt td:first-child{color:#AFC3DA;padding-right:10px;font-family:inherit;white-space:nowrap}.v3loc .lt .lk{color:#8796A8;font-size:11px;margin-left:4px}.v3loc .lt .ls{color:#FFB4AE;padding-top:5px;font-size:11.5px}.v3loc b{font-size:13px}.v3loc .lm{color:#AFC3DA;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}
+.locw{display:grid;grid-template-columns:1.35fr .65fr;gap:10px;margin:8px 0 4px}.locw figure{margin:0;border:1px solid #E3E8F0;border-radius:10px;background:#fff;padding:6px}.locw figcaption{font-size:11.5px;color:var(--ink3);margin:0 0 2px 2px}.locw svg{display:block;width:100%;height:auto}
+.gin textarea{width:100%;min-height:88px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}.gin .pv{margin-top:10px;font-size:13px}.gin .pv .ok{color:#1F7A45}.gin .pv .bad{color:var(--red)}
 .v3dmsg{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink3);font-size:13px;pointer-events:none}
 .v3dmsg.hide{display:none}
 @media (max-width:640px){#v3d{height:360px}}
@@ -694,7 +701,7 @@ body.lc-on .vbanner{background:rgba(244,162,97,.16);border-color:rgba(244,162,97
         <label>점검자·기관 <span class="hint">선택</span><input name="inspector" placeholder="예: 입주 전 하자점검 업체, 관리사무소"></label>
         <div class="full geomf"><div class="gl">위치·범위 표현 <span class="hint">모델 좌표(XYZ)로 저장 · 부재는 부재 전체 색으로만 표시</span></div>
           <div class="seg sm" id="fKind"><button type="button" data-k="element">부재</button><button type="button" data-k="point">점</button><button type="button" data-k="line">선</button><button type="button" data-k="area">면</button></div>
-          <button type="button" class="btn sm" id="fPick">3D에서 위치 지정</button><span class="gi" id="fGeo"></span></div>
+          <button type="button" class="btn sm" id="fPick">3D에서 위치 지정</button><button type="button" class="btn sm" id="fGeoIn" title="위도·경도(WGS84)로 손상 위치를 입력합니다">위도·경도로 입력</button><span class="gi" id="fGeo"></span></div>
         <label class="full">발생 위치 (하자 부위) <span class="hint">벽 속 레이어(방수층, 단열재 등)는 Revit 재료 이름과 맞추면 Dynamo가 해당 레이어만 표시합니다</span>
           <input name="part" placeholder="예: 실링 / 방수층, 단열재" required>
           <div class="tags" id="partTags"></div>
@@ -730,6 +737,17 @@ body.lc-on .vbanner{background:rgba(244,162,97,.16);border-color:rgba(244,162,97
 </div>
 
 <!-- reason modal -->
+<div class="modal" id="mGeoIn">
+  <div class="mbox gin" style="width:min(560px,100%)">
+    <div class="mh"><h2 id="giT">위도·경도로 손상 위치 지정</h2><button class="x" data-close>×</button></div>
+    <div class="mb"><p id="giD" class="hint" style="margin:0 0 10px;font-size:13px"></p>
+      <textarea id="giI" spellcheck="false" placeholder="37.2997213, 126.8357526, 24.50"></textarea>
+      <div class="hint" style="margin-top:4px">한 줄에 한 점: <b>위도, 경도, 높이(m)</b> · 높이를 빼면 부재 중심 높이 · 사이트의 ‘좌표 복사’ 값이나 GNSS·측량 값을 그대로 붙여 넣을 수 있습니다</div>
+      <div class="pv" id="giP"></div><div class="err" id="giErr"></div></div>
+    <div class="mf"><button class="btn" data-close>취소</button><button class="btn pri" id="giOk">이 위치로 지정</button></div>
+  </div>
+</div>
+
 <div class="modal" id="mReason">
   <div class="mbox" style="width:min(460px,100%)">
     <div class="mh"><h2 id="rsT">사유 입력</h2><button class="x" data-close>×</button></div>
@@ -934,6 +952,82 @@ const fmtDMS = (v, pos, neg) => { const s = v < 0 ? neg : pos; v = Math.abs(v); 
 const fmtGeo = q => q ? `${fmtDeg(q.lat)} N, ${fmtDeg(q.lon)} E` : '';
 const mapUrl = (q, label) => `https://map.kakao.com/link/map/${encodeURIComponent(label || '손상 위치')},${(+q.lat).toFixed(7)},${(+q.lon).toFixed(7)}`;
 const osmUrl = q => `https://www.openstreetmap.org/?mlat=${(+q.lat).toFixed(7)}&mlon=${(+q.lon).toFixed(7)}#map=20/${(+q.lat).toFixed(7)}/${(+q.lon).toFixed(7)}`;
+/* 지구 좌표 → IFC 모델 좌표 (toGeo의 역변환, 같은 기준점·진북 사용) */
+function fromGeo(q, ref = geoRef()){
+  if (!q || !ref) return null;
+  const a = 6378137, e2 = 0.00669437999014, R = Math.PI / 180, f0 = ref.lat * R;
+  const sn = Math.sin(f0), w = 1 - e2 * sn * sn, M = a * (1 - e2) / Math.pow(w, 1.5), N = a / Math.sqrt(w);
+  const t = ref.north * R, dN = (q.lat - ref.lat) * R * M, dE = (q.lon - ref.lon) * R * N * Math.cos(f0);
+  return [dN * Math.sin(t) + dE * Math.cos(t), dN * Math.cos(t) - dE * Math.sin(t), q.h == null ? null : q.h - ref.h];
+}
+const DIR16 = ['북', '북북동', '북동', '동북동', '동', '동남동', '남동', '남남동', '남', '남남서', '남서', '서남서', '서', '서북서', '북서', '북북서'];
+function bearingName(deg){ return DIR16[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16]; }
+/* 부재 위치 요약: 중심·바닥·꼭대기의 지구 좌표, 건물 중심에서 본 방위 */
+function memberLoc(eid){
+  const ref = geoRef(), b = window.HJ3D && HJ3D.ready ? HJ3D.memberBox(eid) : null, mb = b && HJ3D.modelBox ? HJ3D.modelBox() : null;
+  if (!ref || !b) return null;
+  const c = [0, 1, 2].map(i => (b.min[i] + b.max[i]) / 2), q = toGeo(c, ref), tm = toTM5186(q.lat, q.lon);
+  let side = '', dist = 0;
+  if (mb) {
+    const c0 = [0, 1].map(i => (mb.min[i] + mb.max[i]) / 2), q0 = toGeo([c0[0], c0[1], 0], ref);
+    const dN = (q.lat - q0.lat) * 111132.95, dE = (q.lon - q0.lon) * 111319.49 * Math.cos(q.lat * Math.PI / 180);
+    dist = Math.hypot(dN, dE); side = dist < 2 ? '중앙' : bearingName(Math.atan2(dE, dN) * 180 / Math.PI) + '측';
+  }
+  return { ref, b, mb, c, q, tm, side, dist, bot: ref.h + b.min[2], top: ref.h + b.max[2], size: [0, 1, 2].map(i => b.max[i] - b.min[i]) };
+}
+/* 키 플랜(평면 위치) + 높이 위치 SVG */
+function locFigures(L, mark){
+  if (!L || !L.mb) return '';
+  const mb = L.mb, b = L.b, W = 260, H = 150, pad = 18, padB = 30;
+  const bw = mb.max[0] - mb.min[0], bd = mb.max[1] - mb.min[1], sc = Math.min((W - pad * 2 - 26) / bw, (H - pad - padB) / bd);
+  const ox = (W - 26 - bw * sc) / 2, oy = pad + (H - pad - padB - bd * sc) / 2;
+  const X = x => ox + (x - mb.min[0]) * sc, Y = y => oy + (mb.max[1] - y) * sc;
+  const mw = Math.max(5, (b.max[0] - b.min[0]) * sc), mh = Math.max(5, (b.max[1] - b.min[1]) * sc);
+  const mx = (X(b.min[0]) + X(b.max[0])) / 2 - mw / 2, my = (Y(b.max[1]) + Y(b.min[1])) / 2 - mh / 2;
+  const t = (+L.ref.north || 0) * Math.PI / 180, nx = Math.sin(t), ny = -Math.cos(t), ax = W - 20, ay = 22;
+  const plan = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="평면 위치"><rect x="${X(mb.min[0])}" y="${Y(mb.max[1])}" width="${bw * sc}" height="${bd * sc}" fill="#EEF2F7" stroke="#8A96A6" stroke-width="1.2" rx="2"/>
+    <rect x="${mx}" y="${my}" width="${mw}" height="${mh}" fill="#E5534B" stroke="#B3261E" stroke-width="1"/><circle cx="${mx + mw / 2}" cy="${my + mh / 2}" r="9" fill="none" stroke="#2F7CF6" stroke-width="2"/>
+    <g transform="translate(${ax} ${ay})"><line x1="${-nx * 11}" y1="${-ny * 11}" x2="${nx * 11}" y2="${ny * 11}" stroke="#14181E" stroke-width="1.6"/><path d="M${nx * 13} ${ny * 13} L${nx * 6 - ny * 4} ${ny * 6 + nx * 4} L${nx * 6 + ny * 4} ${ny * 6 - nx * 4}Z" fill="#14181E"/><text x="${nx * 21}" y="${ny * 21 + 4}" font-size="11" font-weight="700" text-anchor="middle" fill="#14181E">N</text></g>
+    <text x="6" y="${H - 6}" font-size="10" fill="#6B7684">${esc(mark || '')} · ${esc(L.side)} · 건물 ${bw.toFixed(1)}×${bd.toFixed(1)} m</text></svg>`;
+  const hz = mb.max[2] - mb.min[2], SH = 150, SW = 120, top = 14, bot = 22, k = (SH - top - bot) / Math.max(hz, 1);
+  const Z = z => SH - bot - (z - mb.min[2]) * k;
+  const sec = `<svg viewBox="0 0 ${SW} ${SH}" role="img" aria-label="높이 위치"><rect x="34" y="${Z(mb.max[2])}" width="34" height="${hz * k}" fill="#EEF2F7" stroke="#8A96A6" stroke-width="1.2"/>
+    <line x1="20" y1="${Z(mb.min[2])}" x2="${SW - 8}" y2="${Z(mb.min[2])}" stroke="#6B7684" stroke-width="1.2"/>
+    <rect x="34" y="${Z(b.max[2])}" width="34" height="${Math.max(3, (b.max[2] - b.min[2]) * k)}" fill="#E5534B" opacity=".85"/>
+    ${Z(b.min[2]) - Z(b.max[2]) < 14 ? `<text x="72" y="${(Z(b.max[2]) + Z(b.min[2])) / 2 + 4}" font-size="10" fill="#14181E">${L.bot.toFixed(1)}~${L.top.toFixed(1)}</text>` : `<text x="72" y="${Z(b.max[2]) + 4}" font-size="10" fill="#14181E">${L.top.toFixed(1)}</text><text x="72" y="${Math.min(SH - bot - 2, Z(b.min[2]) + 4)}" font-size="10" fill="#14181E">${L.bot.toFixed(1)}</text>`}
+    <text x="4" y="${SH - 6}" font-size="10" fill="#6B7684">표고(m) · 지반 ${(L.ref.h + mb.min[2]).toFixed(1)}</text></svg>`;
+  return `<div class="locw"><figure><figcaption>평면 위치 (N = 진북)</figcaption>${plan}</figure><figure><figcaption>높이 위치</figcaption>${sec}</figure></div>`;
+}
+function locBlock(m){
+  const L = memberLoc(m.eid);
+  if (!L) return `<div class="sec"><span>위치</span></div><dl class="kv"><dt>층</dt><dd>${esc(m.floor || '')}</dd><dt>지구 좌표</dt><dd>${NA(window.HJ3D && HJ3D.ready ? 'IFC 모델에서 이 부재를 찾지 못함' : 'IFC 모델 불러오는 중')}</dd></dl>`;
+  return `<div class="sec"><span>위치 <span class="hint">부재 중심 기준</span></span></div>
+    ${locFigures(L, m.mark)}
+    <dl class="kv">
+      <dt>건물 내 위치</dt><dd><b>${esc(m.floor || '')}</b> · 건물 <b>${esc(L.side)}</b>${L.side !== '중앙' ? ` <span class="hint">건물 중심에서 ${L.dist.toFixed(1)} m</span>` : ''}</dd>
+      <dt>위도 · 경도</dt><dd class="mono">${fmtGeo(L.q)}<div class="hint">${fmtDMS(L.q.lat, 'N', 'S')} · ${fmtDMS(L.q.lon, 'E', 'W')}</div></dd>
+      <dt>높이 (표고)</dt><dd class="mono">${L.bot.toFixed(2)} ~ ${L.top.toFixed(2)} m <span class="hint">부재 하단 ~ 상단</span></dd>
+      <dt>평면직각좌표</dt><dd class="mono">X(N) ${L.tm.n.toFixed(3)} · Y(E) ${L.tm.e.toFixed(3)} m <span class="hint">EPSG:5186</span></dd>
+      <dt>모델 좌표</dt><dd class="mono">${esc(fmtXYZ(L.c))} <span class="hint">크기 ${L.size.map(v => v.toFixed(2)).join(' × ')} m</span></dd>
+    </dl>
+    <div class="geoB"><a class="btn sm" href="${esc(mapUrl(L.q, m.mark))}" target="_blank" rel="noopener">카카오맵에서 보기</a><a class="btn sm" href="${esc(osmUrl(L.q))}" target="_blank" rel="noopener">OpenStreetMap</a><button class="btn sm" id="mCopy" data-c="${esc(`${L.q.lat.toFixed(7)}, ${L.q.lon.toFixed(7)}, ${((L.bot + L.top) / 2).toFixed(2)}`)}">좌표 복사</button></div>`;
+}
+function locTag(m, hint, zoom){
+  const L = memberLoc(m.eid); const it = info(m.eid) || { st: 'ok', open: [] };
+  const head = `<b>${esc(m.mark)}</b> · ${esc(m.floor || '')}${L ? ` · 건물 ${esc(L.side)}` : ''} <span style="color:${ST[it.st].color}">●</span> ${esc(ST[it.st].label)}`;
+  if (!L) return head + (hint ? `<br><span class="lh">한 번 더 누르면 크게 보기</span>` : '');
+  if (!zoom) return head + `<br><span class="lm">${L.q.lat.toFixed(7)}° N, ${L.q.lon.toFixed(7)}° E · 표고 ${L.bot.toFixed(1)}~${L.top.toFixed(1)} m</span>`
+    + (hint ? `<br><span class="lh">한 번 더 누르면 크게 보기</span>` : '');
+  // 확대했을 때: 좌표를 자세히
+  const ds = (it.open || []).map(d => { const q = toGeo(repPoint(d)); return q ? `<tr><td>${esc(d.id)}</td><td>${q.lat.toFixed(7)}, ${q.lon.toFixed(7)} · ${q.h.toFixed(2)} m <span class="lk">${esc(GK[(d.geom && d.geom.kind) || 'element'])}</span></td></tr>` : ''; }).join('');
+  return head + `<table class="lt">
+    <tr><td>위도</td><td>${L.q.lat.toFixed(7)}° N <span class="lk">${fmtDMS(L.q.lat, 'N', 'S').slice(2)}</span></td></tr>
+    <tr><td>경도</td><td>${L.q.lon.toFixed(7)}° E <span class="lk">${fmtDMS(L.q.lon, 'E', 'W').slice(2)}</span></td></tr>
+    <tr><td>표고</td><td>${L.bot.toFixed(2)} ~ ${L.top.toFixed(2)} m</td></tr>
+    <tr><td>평면직각</td><td>X ${L.tm.n.toFixed(3)} · Y ${L.tm.e.toFixed(3)} <span class="lk">EPSG:5186</span></td></tr>
+    ${ds ? `<tr><td colspan="2" class="ls">진행 중 하자 위치</td></tr>${ds}` : ''}</table>`;
+}
+window.HJ3D_zoomed = eid => { const m = S.members.get(String(eid)); if (m && window.HJ3D && HJ3D.locate) HJ3D.locate(eid, locTag(m, false, true)); };
 /* 하자 1건의 대표 위치: 점 = 그 점, 선 = 중점, 면 = 꼭짓점 평균, 부재 = 부재 상자 중심 */
 function repPoint(d){
   const g = d.geom || {}, pts = g.pts || [];
@@ -1223,7 +1317,8 @@ window.HJ3D_info = eid => {
   const m = S.members.get(String(eid)); if (!m) return '데이터 없음';
   const it = info(eid) || {};
   const ds = (it.open || []).map(d => `${d.id} ${d.type}`).join(', ');
-  return `<b>${esc(m.mark)}</b> · ${esc(m.floor)}<br><span style="color:${ST[it.st].color}">●</span> ${esc(ST[it.st].label)}${it.st === 'sim' ? ` (점검 작업 ${it.openT.length}건 남음)` : ''}<br><span style="opacity:.75">${esc(m.type)}</span>${ds ? `<br>${esc(ds)}` : ''}`;
+  const again = S.sel != null && String(S.sel) === String(eid) && !(window.HJ3D && HJ3D.zoomed === String(eid));
+  return `<b>${esc(m.mark)}</b> · ${esc(m.floor)}${again ? ' <span style="color:#8FC1FF">· 누르면 확대</span>' : ''}<br><span style="color:${ST[it.st].color}">●</span> ${esc(ST[it.st].label)}${it.st === 'sim' ? ` (점검 작업 ${it.openT.length}건 남음)` : ''}<br><span style="opacity:.75">${esc(m.type)}</span>${ds ? `<br>${esc(ds)}` : ''}`;
 };
 window.HJ3D_markInfo = id => { const d = S.defects.get(id); if (!d) return id; const m = S.members.get(String(d.eid)) || {}; const g = d.geom || {}; return `<b>${esc(d.id)}</b> · ${esc(d.type)} <span style="opacity:.75">(${GK[g.kind] || '부재'})</span><br>${esc(m.mark || '')} · ${esc(normSt(d.status))} · ${esc(d.phase || phaseOf(d.date))}${g.len ? `<br>길이 ${(+g.len).toFixed(2)} m` : ''}${g.area ? `<br>면적 ${(+g.area).toFixed(2)} ㎡` : ''}`; };
 window.HJ_openMark = id => openDefect(id);
@@ -1234,7 +1329,7 @@ function ensureVisible(eid){
   const f = HJ3D.floorOf(eid); if (f == null) return;
   if (HJ3D.floor !== 'all' && HJ3D.floor !== String(f)) setFloor(String(f));
 }
-function focusMember(eid){ if (!window.HJ3D) return; ensureVisible(eid); setTimeout(() => HJ3D.focus(eid), HJ3D.floor === 'all' ? 0 : 600); }
+function focusMember(eid, opt){ if (!window.HJ3D) return; ensureVisible(eid); setTimeout(() => { HJ3D.focus(eid, opt); const m = S.members.get(String(eid)); if (m && HJ3D.locate && HJ3D.located === String(eid)) HJ3D.locate(eid, locTag(m, false, !!(opt && opt.close))); }, HJ3D.floor === 'all' ? 0 : 600); }
 $('#flChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.home !== undefined && b.hasAttribute('data-home')) { window.HJ3D && HJ3D.home(); return; } if (b.dataset.focus !== undefined && b.hasAttribute('data-focus')) { if (S.sel) focusMember(S.sel); else toast('먼저 부재를 선택해 주세요'); return; } if (b.dataset.f) setFloor(b.dataset.f); });
 $('#v3dLeg').addEventListener('click', e => { const b = e.target.closest('[data-iso]'); if (!b) return; S.iso = S.iso === b.dataset.iso ? null : b.dataset.iso; draw3D(); });
 $('#v3dBadge').addEventListener('click', e => { const b = e.target.closest('[data-clr]'); if (!b) return; if (b.dataset.clr === 'iso') { S.iso = null; draw3D(); } else closeDrawer(); });
@@ -1384,7 +1479,7 @@ $('#recent').addEventListener('click', e => { const r = e.target.closest('[data-
 /* ---------- drawer ---------- */
 function syncScrim(){ const on = $('#drawer').classList.contains('on') && curView !== 'overview'; $('#scrim').classList.toggle('on', on); }
 function showDrawer(on){ document.body.classList.toggle('drawer-open', on); $('#drawer').classList.toggle('on', on); $('#drawer').setAttribute('aria-hidden', on?'false':'true'); syncScrim(); }
-function closeDrawer(){ S.drawer = null; S.sel = null; showDrawer(false); draw3D(); drawRoof(); if (demo.on) renderDemo(); }
+function closeDrawer(){ S.drawer = null; S.sel = null; if (window.HJ3D && HJ3D.locate) HJ3D.locate(null); showDrawer(false); draw3D(); drawRoof(); if (demo.on) renderDemo(); }
 $('#dX').onclick = closeDrawer; $('#scrim').onclick = closeDrawer;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('.modal.on')) $$('.modal.on').forEach(m => m.classList.remove('on')); else if (S.drawer) closeDrawer(); } });
 function safeUrl(u){ try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : '#'; } catch { return '#'; } }
@@ -1431,7 +1526,8 @@ function openMember(eid, opt = {}){
   $('#dT').innerHTML = `${esc(m.mark)} ${stChip(it.st)}`;
   keepScroll(opt.refresh, () => { $('#dB').innerHTML = `
     <div class="dact"><button class="btn sm" id="dFocus">◎ 3D에서 이 부재로 이동</button></div>
-    <div class="sec" style="margin-top:4px"><span>BIM 부재 정보</span></div>
+    ${locBlock(m)}
+    <div class="sec"><span>BIM 부재 정보</span></div>
     ${bimInfo(m)}
     <div class="sec"><span>하자 현황</span></div>
     <dl class="kv">
@@ -1444,6 +1540,7 @@ function openMember(eid, opt = {}){
     <div class="sec"><span>하자·보수 이력 ${ds.length}건</span>${W && can('register') ? `<button class="btn sm pri" id="dNew">+ 이 부재에 하자 등록</button>` : ''}</div>
     <div class="dlist">${ds.length ? ds.map(d => `<div class="dcard" data-did="${esc(d.id)}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(d.id)} · ${esc(d.type)}</b>${prChip(d.status)}</div><div style="color:var(--ink2);font-size:13px;margin-top:2px">${esc(d.part)} — ${esc(d.desc)}</div><div style="color:var(--ink3);font-size:12px;margin-top:2px">${esc(d.phase || phaseOf(d.date))} · ${GK[(d.geom && d.geom.kind) || 'element']} · 발생 ${esc(d.date)}${d.repairDate ? ` · 보수 ${esc(d.repairDate)}` : ''}${d.verifyDate ? ` · 종결 ${esc(d.verifyDate)}` : ''}</div></div>`).join('') : '<div class="empty" style="padding:16px">등록된 하자가 없습니다</div>'}</div>`; });
   $('#dFocus').onclick = () => focusMember(m.eid);
+  const mc = $('#mCopy'); if (mc) mc.onclick = async () => { try { await navigator.clipboard.writeText(mc.dataset.c); toast('위도, 경도, 높이를 복사했습니다'); } catch { prompt('좌표', mc.dataset.c); } };
   const nb = $('#dNew'); if (nb) nb.onclick = () => openForm(null, m.eid);
   $$('#dB .dcard').forEach(c => c.onclick = () => openDefect(c.dataset.did));
   $$('#dB [data-od]').forEach(a => a.onclick = e => { e.preventDefault(); if (a.dataset.od) openDefect(a.dataset.od); });
@@ -1452,6 +1549,7 @@ function openMember(eid, opt = {}){
   wireDetail(m);
   if (!opt.refresh) { showDrawer(true); if (opt.from !== 'from3d' && opt.focus !== false) focusMember(m.eid); }
   draw3D(); drawRoof();
+  if (window.HJ3D && HJ3D.locate) { const z = HJ3D.zoomed === String(m.eid); HJ3D.locate(m.eid, locTag(m, !z && !opt.refresh && opt.from === 'from3d', z)); }
 }
 
 /* ---------- 하자 상세 ---------- */
@@ -1470,7 +1568,7 @@ function photoGrid(ids, label){
 function geomBlock(d, W){
   const g = d.geom || { kind: 'element' };
   const k = g.kind || 'element', p = (g.pts || [])[0];
-  return `<div class="sec" id="secGeo"><span>위치 · 범위</span><span style="display:flex;gap:6px">${p ? `<button class="btn sm" id="gShow">3D에서 보기</button>` : ''}${W && can('register') ? `<button class="btn sm" id="gPick">${p ? '다시 지정' : '3D에서 위치 지정'}</button>` : ''}</span></div>
+  return `<div class="sec" id="secGeo"><span>위치 · 범위</span><span style="display:flex;gap:6px">${p ? `<button class="btn sm" id="gShow">3D에서 보기</button>` : ''}${W && can('register') ? `<button class="btn sm" id="gPick">${p ? '다시 지정' : '3D에서 위치 지정'}</button><button class="btn sm" id="gCoord" title="위도·경도(WGS84)로 손상 위치 지정">위도·경도로 지정</button>` : ''}</span></div>
     <dl class="kv">
       <dt>표현 단위</dt><dd><span class="gk gk-${k}">${GK[k]}</span> ${k === 'element' ? '<span class="hint">부재 전체를 상태 색으로 표시</span>' : k === 'point' ? '<span class="hint">누수 위치·국부 하자</span>' : k === 'line' ? '<span class="hint">균열·접합부 손상</span>' : '<span class="hint">박리·박락·방수 손상 범위</span>'}</dd>
       ${p ? `<dt>모델 좌표</dt><dd class="mono">${esc(fmtXYZ(p))}${(g.pts || []).length > 1 ? ` <span class="hint">외 ${(g.pts.length - 1)}점</span>` : ''}<div class="hint">IFC 모델 좌표계(m) 기준 · 정확도는 현장 측정과 준공 모델의 정합성에 따름</div></dd>` : `<dt>모델 좌표</dt><dd>${NA(k === 'element' ? '부재 단위 기록' : '지정되지 않음')}</dd>`}
@@ -1492,6 +1590,7 @@ function geoBlock(d){
       <dt>높이</dt><dd class="mono">${q.h.toFixed(2)} m <span class="hint">기준 표고 ${(+ref.h).toFixed(2)} m + 모델 높이</span></dd>
       <dt>평면직각좌표</dt><dd class="mono">X(N) ${tm.n.toFixed(3)} · Y(E) ${tm.e.toFixed(3)} m <span class="hint">EPSG:5186 중부원점</span></dd>
       ${ends ? `<dt>선의 양 끝</dt><dd class="mono">${fmtGeo(ends[0])}<br>${fmtGeo(ends[1])}</dd>` : ''}
+      ${g.src === 'wgs84' && (g.wgs84 || []).length ? `<dt>입력한 좌표</dt><dd class="mono">${g.wgs84.map(w => `${(+w[0]).toFixed(7)}, ${(+w[1]).toFixed(7)}${w[2] != null ? `, ${(+w[2]).toFixed(2)} m` : ''}`).join('<br>')}<div class="hint">위도·경도로 지정 · 부재 표면에 맞춰 모델 좌표로 저장</div></dd>` : ''}
     </dl>
     <div class="geoB"><a class="btn sm" href="${esc(mapUrl(q, d.id))}" target="_blank" rel="noopener">카카오맵에서 보기</a><a class="btn sm" href="${esc(osmUrl(q))}" target="_blank" rel="noopener">OpenStreetMap</a><button class="btn sm" id="gCopy" data-c="${esc(`${(+q.lat).toFixed(7)}, ${(+q.lon).toFixed(7)}, ${q.h.toFixed(2)}`)}">좌표 복사</button></div>
     <div class="hint">${ref.src === 'manual' ? '기준점: 관리자가 정한 대지 위치' : `기준점: IFC 파일의 대지 위치(IfcSite)${ref.revitDefault ? ' · <b style="color:#B26B00">레빗 기본 위치(서울)로 보입니다. ‘데이터 연계’에서 실제 대지 위치로 바꿔 주세요</b>' : ''}`} · 진북 ${(+ref.north).toFixed(1)}° · 정확도는 기준점 측량과 모델 정합성에 따름</div></div>`;
@@ -1525,7 +1624,7 @@ function historyBlock(d){
 function openDefect(id, opt = {}){
   const d = S.defects.get(id); if (!d) { if (opt.refresh) closeDrawer(); return; }
   const m = S.members.get(String(d.eid)) || {};
-  S.drawer = { kind:'d', id }; S.sel = String(d.eid);
+  S.drawer = { kind:'d', id }; S.sel = String(d.eid); if (window.HJ3D && HJ3D.locate) HJ3D.locate(null);
   const W = canEdit(), st = normSt(d.status), pi = procIndex(st);
   const sims = simList(d); const simDone = sims.filter(x => x.t.status === '점검 완료(이상 없음)').length;
   const simBad = sims.filter(x => x.t.status === '점검 결과 하자 확인').length, simCxl = sims.filter(x => x.t.status === '점검 취소').length;
@@ -1589,6 +1688,7 @@ function openDefect(id, opt = {}){
   const gs = $('#gShow'); if (gs) gs.onclick = () => focusDefect(d);
   const gc = $('#gCopy'); if (gc) gc.onclick = async () => { try { await navigator.clipboard.writeText(gc.dataset.c); toast('위도, 경도, 높이를 복사했습니다'); } catch { prompt('좌표', gc.dataset.c); } };
   const gp = $('#gPick'); if (gp) gp.onclick = () => repick(d);
+  const gq = $('#gCoord'); if (gq) gq.onclick = () => coordPick(d);
   const ma = $('#mAdd'); if (ma) ma.onclick = () => addMeasure(d);
   const fa = $('#fAdd'); if (fa) fa.onclick = () => addFollow(d);
   $$('#dB .simc').forEach(b => b.onclick = () => openMember(b.dataset.eid));
@@ -1780,6 +1880,82 @@ function repick(d){
     try { await patchDefect(d.id, { geom: { kind: r.kind, pts: r.pts, n: r.n, ...(r.len ? { len: r.len } : {}), ...(r.area ? { area: r.area } : {}) } }, `위치·범위 지정: ${GK[r.kind]}${r.len ? ` 길이 ${r.len.toFixed(2)} m` : ''}${r.area ? ` 면적 ${r.area.toFixed(2)} ㎡` : ''}`); } catch (e) { toast(dbErr(e)); }
     back();
   }, back);
+}
+
+/* ---------- 위도·경도로 손상 위치 지정 ----------
+   입력한 WGS84 좌표 → 기준점(IfcSite 또는 관리자 기준점)과 진북으로 IFC 모델 좌표 변환
+   → 가장 가까운 관리 부재의 표면(부재 상자)에 맞춤. 3D 클릭으로 지정한 것과 같은 형식(geom)으로 저장 */
+function parseGeoLines(txt){
+  const out = [], bad = [];
+  String(txt || '').split(/\n+/).map(x => x.trim()).filter(Boolean).forEach((ln, i) => {
+    const nums = ln.replace(/[°NnEe]/g, ' ').split(/[\s,;\t]+/).filter(Boolean).map(Number);
+    if (nums.length < 2 || nums.slice(0, 3).some(v => !isFinite(v))) { bad.push(`${i + 1}번째 줄: 숫자 2~3개(위도, 경도, 높이)가 필요합니다`); return; }
+    let [lat, lon, h] = nums;
+    if (Math.abs(lat) > 90 && Math.abs(lon) <= 90) { const t = lat; lat = lon; lon = t; }   // 경도, 위도 순서로 넣은 경우
+    if (Math.abs(lat) > 90 || Math.abs(lon) > 180) { bad.push(`${i + 1}번째 줄: 위도·경도 범위를 벗어났습니다`); return; }
+    out.push({ lat, lon, h: nums.length > 2 ? h : null });
+  });
+  return { pts: out, bad };
+}
+function geoToGeom(qs, kind, eid){
+  const ref = geoRef(); if (!ref) return { err: '기준점이 없습니다. ‘데이터 연계’에서 대지 위치를 정해 주세요' };
+  if (!window.HJ3D || !HJ3D.ready || !HJ3D.nearest) return { err: 'IFC 모델이 아직 열리지 않았습니다' };
+  const need = { point: 1, element: 1, line: 2, area: 3 }[kind] || 1;
+  if (qs.length < need) return { err: `${GK[kind]}은(는) 좌표 ${need}개 이상이 필요합니다` };
+  if ((kind === 'point' || kind === 'element') && qs.length > 1) return { err: `${GK[kind]}은(는) 좌표 1개만 넣어 주세요 (여러 점이면 선·면을 고르세요)` };
+  const mb = HJ3D.modelBox(), midZ = mb ? (mb.min[2] + mb.max[2]) / 2 : 0;
+  let raw = qs.map(q => { const p = fromGeo(q, ref); return [p[0], p[1], p[2] == null ? null : p[2]]; });
+  const cen = i => raw.reduce((s, p) => s + (p[i] == null ? midZ : p[i]), 0) / raw.length;
+  // 대상 부재: 지정된 부재가 있으면 그 부재, 없으면 입력 좌표 중심에서 가장 가까운 부재
+  let c = [cen(0), cen(1), cen(2)];
+  let any = HJ3D.nearest(c); if (!any) return { err: '관리 부재를 찾지 못했습니다' };
+  if (raw.some(p => p[2] == null)) {   // 높이 없음 → 부재 중심 높이
+    const b0 = HJ3D.memberBox(eid != null ? eid : any.eid); const zc = b0 ? (b0.min[2] + b0.max[2]) / 2 : midZ;
+    raw = raw.map(p => [p[0], p[1], p[2] == null ? zc : p[2]]); c = [cen(0), cen(1), cen(2)]; any = HJ3D.nearest(c);
+  }
+  const tgt = eid != null && HJ3D.memberBox(eid) ? String(eid) : any.eid;
+  const snaps = raw.map(p => HJ3D.nearest(p, tgt));
+  const far = Math.max(...snaps.map(x => x.dist));
+  if (far > 3) return { err: `입력 좌표가 ${(S.members.get(tgt) || {}).mark || tgt} 부재에서 ${far.toFixed(1)} m 떨어져 있습니다. 위도·경도·높이 값을 확인해 주세요`, raw, any };
+  const pts = snaps.map(x => x.pt), n = snaps[0].n;
+  const V = pts.map(p => p.map(Number));
+  let len = 0; for (let i = 1; i < V.length; i++) len += Math.hypot(V[i][0] - V[i - 1][0], V[i][1] - V[i - 1][1], V[i][2] - V[i - 1][2]);
+  let area = 0; if (kind === 'area') { const sm = [0, 0, 0]; for (let i = 0; i < V.length; i++) { const a = V[i], b = V[(i + 1) % V.length]; sm[0] += a[1] * b[2] - a[2] * b[1]; sm[1] += a[2] * b[0] - a[0] * b[2]; sm[2] += a[0] * b[1] - a[1] * b[0]; } area = Math.hypot(...sm) / 2; }
+  const geom = { kind, pts, n, src: 'wgs84', wgs84: qs.map(q => [+q.lat.toFixed(8), +q.lon.toFixed(8), q.h == null ? null : +(+q.h).toFixed(3)]), ...(kind === 'line' && len ? { len: +len.toFixed(3) } : {}), ...(kind === 'area' && area ? { area: +area.toFixed(3) } : {}) };
+  return { geom, eid: tgt, other: any.eid !== tgt && any.dist + 0.3 < far ? any : null, snap: far, len, area };
+}
+function openGeoIn({ title, desc, kind, kinds, eid, onOk }){
+  if (!geoRef()) { toast('기준점이 없습니다. ‘데이터 연계’에서 대지 위치를 정해 주세요'); return; }
+  if (!window.HJ3D || !HJ3D.ready) { toast('IFC 모델이 아직 열리지 않았습니다'); return; }
+  const st = { kind };
+  $('#giT').textContent = title; $('#giI').value = ''; $('#giErr').textContent = ''; $('#giP').innerHTML = '';
+  $('#giD').innerHTML = `${desc} <span class="seg sm" id="giK" style="margin-left:6px">${kinds.map(k => `<button type="button" data-k="${k}">${GK[k]}</button>`).join('')}</span>`;
+  const syncK = () => $$('#giK button').forEach(b => b.classList.toggle('on', b.dataset.k === st.kind));
+  const preview = () => {
+    $('#giErr').textContent = '';
+    const { pts, bad } = parseGeoLines($('#giI').value);
+    if (!pts.length && !bad.length) { $('#giP').innerHTML = ''; return null; }
+    if (bad.length) { $('#giP').innerHTML = `<div class="bad">${bad.map(esc).join('<br>')}</div>`; return null; }
+    const r = geoToGeom(pts, st.kind, eid);
+    if (r.err) { $('#giP').innerHTML = `<div class="bad">${esc(r.err)}</div>`; return null; }
+    const mm = S.members.get(String(r.eid)) || {}, q0 = toGeo(repPoint({ geom: r.geom }));
+    $('#giP').innerHTML = `<div class="ok">✓ <b>${esc(mm.mark || r.eid)}</b> (${esc(mm.floor || '')}) 부재 ${GK[st.kind]} · 좌표 ${pts.length}개${r.len ? ` · 길이 ${r.len.toFixed(2)} m` : ''}${r.area ? ` · 면적 ${r.area.toFixed(2)} ㎡` : ''}</div>
+      <div class="hint">모델 좌표 ${esc(fmtXYZ(r.geom.pts[0]))}${r.geom.pts.length > 1 ? ` 외 ${r.geom.pts.length - 1}점` : ''} · 부재 표면에 맞춘 거리 최대 ${r.snap.toFixed(2)} m${q0 ? ` · 대표 위치 ${esc(fmtGeo(q0))}` : ''}</div>
+      ${r.other ? `<div class="hint" style="color:#B26B00">입력 좌표는 ${esc((S.members.get(String(r.other.eid)) || {}).mark || r.other.eid)} 부재에 더 가깝습니다 (${r.other.dist.toFixed(2)} m)</div>` : ''}`;
+    return r;
+  };
+  $('#giK').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; st.kind = b.dataset.k; syncK(); preview(); };
+  $('#giI').oninput = preview;
+  $('#giOk').onclick = async () => { const r = preview(); if (!r) { if (!$('#giP').innerHTML) $('#giErr').textContent = '좌표를 입력해 주세요'; return; } $('#mGeoIn').classList.remove('on'); await onOk(r); };
+  syncK(); $('#mGeoIn').classList.add('on'); setTimeout(() => $('#giI').focus(), 30);
+}
+function coordPick(d){
+  if (!can('register')) { toast(whyNot('register')); return; }
+  const kind = (d.geom && d.geom.kind && d.geom.kind !== 'element') ? d.geom.kind : (DEFAULT_KIND[d.type] || 'point');
+  openGeoIn({ title: `${d.id} 손상 위치를 위도·경도로 지정`, desc: `하자 발생 부재 ${esc((S.members.get(String(d.eid)) || {}).mark || d.eid)}의 표면에 맞춰 저장합니다.`, kind, kinds: ['point', 'line', 'area'], eid: d.eid, onOk: async r => {
+    try { await patchDefect(d.id, { geom: r.geom }, `위치·범위 지정(위도·경도 입력): ${GK[r.geom.kind]} ${r.geom.wgs84.map(q => `${q[0]}, ${q[1]}${q[2] != null ? ', ' + q[2] + ' m' : ''}`).join(' / ')}${r.len ? ` 길이 ${r.len.toFixed(2)} m` : ''}${r.area ? ` 면적 ${r.area.toFixed(2)} ㎡` : ''}`); toast('위도·경도로 손상 위치를 저장했습니다'); } catch (e) { toast(dbErr(e)); return; }
+    openDefect(d.id, { refresh: true }); const dd = S.defects.get(d.id); if (dd) focusDefect(dd);
+  } });
 }
 
 /* ---------- 공법 상세도 ---------- */
@@ -2080,6 +2256,14 @@ $('#fPick').onclick = () => {
     back();
   }, () => { f.eid.value = keep.eid; back(); });
 };
+$('#fGeoIn').onclick = () => {
+  const f = $('#form'), k = formCtx.kind || 'point';
+  openGeoIn({ title: '위도·경도로 손상 위치 입력', desc: f.eid.value ? '고른 부재의 표면에 맞춰 넣습니다.' : '가장 가까운 관리 부재를 찾아 하자 발생 부재로 고릅니다.', kind: k, kinds: ['element', 'point', 'line', 'area'], eid: f.eid.value || null, onOk: r => {
+    formCtx.kind = r.geom.kind; formCtx.geom = r.geom;
+    if (!f.eid.value && S.members.has(String(r.eid))) { f.eid.value = String(r.eid); updateTags(); }
+    renderFormGeo(); $('#mForm').classList.add('on');
+  } });
+};
 $('#form').eid.addEventListener('change', updateTags);
 $('#form').addEventListener('submit', e => e.preventDefault());
 $('#bNew').onclick = () => openForm(null);
@@ -2151,12 +2335,16 @@ function exportRows(){
     const it = info(m.eid) || { open: [], done: [] };
     const od = it.open.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id)));
     const j = k => od.map(d => d[k]).filter(Boolean).join(' / ');
+    // 지구 좌표: 진행 중 하자 중 가장 최근 하자의 대표 위치 (하자가 없으면 빈 값 → Revit에서도 비워짐)
+    const gd = od.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
+    const gq = gd ? toGeo(repPoint(gd)) : null, gt = gq ? toTM5186(gq.lat, gq.lon) : null;
+    const geo = gq ? [gq.lat.toFixed(7), gq.lon.toFixed(7), gq.h.toFixed(2), gt.n.toFixed(3), gt.e.toFixed(3)] : ['', '', '', '', ''];
     return [m.no || i+1, m.cat, m.type, hasRealId(m) ? Number(m.eid) : m.eid, m.mark, m.floor, od.length ? '하자 발생' : '없음', REVIT_STATE[it.st || 'ok'] || ST[it.st || 'ok'].label,
       j('id'), j('type'), j('part'), j('desc'), od.length ? od.map(d=>d.date).sort().pop() : '', m.detail || '', m.spec || '', m.url || '',
-      m.uniqueId || '', m.material || '', od.length ? od.map(d => repairLabel(d.status)).join(' / ') : it.done.length ? it.done.map(d => normSt(d.status)).join(' / ') : '', it.tasks.length ? it.tasks.map(t => `${t.d.id}:${t.status}`).join(' / ') : '', m.ifcGuid || ''];
+      m.uniqueId || '', m.material || '', od.length ? od.map(d => repairLabel(d.status)).join(' / ') : it.done.length ? it.done.map(d => normSt(d.status)).join(' / ') : '', it.tasks.length ? it.tasks.map(t => `${t.d.id}:${t.status}`).join(' / ') : '', m.ifcGuid || '', ...geo];
   });
 }
-const HDR = ['No','부재 구분','유형 (Revit)','Element ID','부재 위치 (Mark)','층','하자 발생 여부','관리 상태','하자 ID','하자 유형','하자 부위','하자 내용','점검일','상세도 번호','시방 코드','상세정보 URL','UniqueId','재료','보수 상태','유사 점검 상태','IFC GlobalId'];
+const HDR = ['No','부재 구분','유형 (Revit)','Element ID','부재 위치 (Mark)','층','하자 발생 여부','관리 상태','하자 ID','하자 유형','하자 부위','하자 내용','점검일','상세도 번호','시방 코드','상세정보 URL','UniqueId','재료','보수 상태','유사 점검 상태','IFC GlobalId','하자 위도','하자 경도','하자 높이','하자 평면좌표 X','하자 평면좌표 Y'];
 $('#bExport').onclick = async () => {
   if (PV.on) { toast('예시 화면에서는 내보낼 수 없습니다. 시연 가이드에서 예시 보기를 끝낸 뒤 내보내 주세요'); return; }
   if (LC.on || S.asOf) { toast('지난 시점 조회나 생애주기 시연 중에는 내보낼 수 없습니다. ‘현재’로 돌아간 뒤 내보내 주세요'); return; }
@@ -2164,9 +2352,9 @@ $('#bExport').onclick = async () => {
   if (!S.members.size) { toast('내보낼 부재가 없습니다'); return; }
   compute();
   const wb = XLSX.utils.book_new();
-  const aoa = [['한양빌딩 부재 하자관리표'], [`하자관리 사이트에서 내보냄 · ${fmtT(new Date().toISOString())} · 관리 상태는 진행 중 하자와 유사 부재 점검 결과로 계산됨 · Element ID로 Revit 부재를 찾음`], [], HDR, ...exportRows()];
+  const aoa = [['한양빌딩 부재 하자관리표'], [`하자관리 사이트에서 내보냄 · ${fmtT(new Date().toISOString())} · 관리 상태는 진행 중 하자와 유사 부재 점검 결과로 계산됨 · Element ID로 Revit 부재를 찾음 · 하자 위도·경도(WGS84)·높이(m)·평면좌표 X(N)·Y(E)(EPSG:5186)는 진행 중 하자의 대표 위치`], [], HDR, ...exportRows()];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [5,8,24,11,14,6,11,16,13,10,14,36,11,22,26,22,40,22,14,24,24].map(w => ({ wch: w }));
+  ws['!cols'] = [5,8,24,11,14,6,11,16,13,10,14,36,11,22,26,22,40,22,14,24,24,13,13,9,14,14].map(w => ({ wch: w }));
   ws['!merges'] = [{ s:{r:0,c:0}, e:{r:0,c:7} }];
   XLSX.utils.book_append_sheet(wb, ws, '하자관리표');
   const hist = [['하자 ID','부재 위치 (Mark)','Element ID','IFC GlobalId','부재 구분','생애주기 단계','하자 유형','발생 위치','하자 내용','발생일','점검자·기관','진행 상태','보수 상태','위치 표현','X (m)','Y (m)','Z (m)','위도 (WGS84)','경도 (WGS84)','높이 (m)','평면직각 X (EPSG:5186)','평면직각 Y (EPSG:5186)','길이 (m)','면적 (㎡)','우선순위','하자 원인','보수 방법','보수 착수일','보수일','보수 내용','후속 점검 기록','종결 확인일','후속 점검 결과','측정 기록','최근 측정','담당·업체','보수 전 사진','보수 후 사진','최근 기록','최근 수정']];
@@ -2557,7 +2745,7 @@ boot();
 })();
 </script>
 
-<script type="module" src="viewer_ifc.js?v=20261202b" onerror="document.getElementById('v3dMsg').textContent='3D 모듈을 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'"></script>
+<script type="module" src="viewer_ifc.js?v=20261202c" onerror="document.getElementById('v3dMsg').textContent='3D 모듈을 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'"></script>
 <script>setTimeout(() => { if (!window.HJ3D || !(window.HJ3D.ready || (window.HJ3D.info && window.HJ3D.info().err))) { const m = document.getElementById('v3dMsg'); if (m && !m.classList.contains('hide')) m.textContent = 'IFC 모델을 아직 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'; } }, 25000);</script>
 </body>
 </html>

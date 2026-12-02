@@ -168,10 +168,12 @@ img.emb{width:46px;height:46px;flex:none;display:block;filter:drop-shadow(0 2px 
 #v3d{width:100%;height:520px}
 #v3d canvas{display:block;width:100%!important;height:100%!important}
 .v3dtip{position:absolute;display:none;pointer-events:none;background:#1B1F24;color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;z-index:2}
-.v3loc{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 34px));background:#14181E;color:#fff;border-radius:9px;padding:8px 11px;font-size:12px;line-height:1.45;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.28);pointer-events:none}
-.v3loc::after{content:"";position:absolute;left:calc(50% + var(--ax,0px));top:100%;width:2px;height:28px;background:#14181E;transform:translateX(-50%)}
-.v3loc::before{content:"";position:absolute;left:calc(50% + var(--ax,0px));top:calc(100% + 26px);width:10px;height:10px;border-radius:50%;background:#2F7CF6;border:2px solid #fff;transform:translateX(-50%);box-shadow:0 0 0 3px rgba(47,124,246,.35)}
-.v3loc.flip{transform:translate(-50%,34px)}.v3loc.flip::after{top:auto;bottom:100%}.v3loc.flip::before{top:auto;bottom:calc(100% + 26px)}
+.v3loc{position:absolute;z-index:3;background:rgba(20,24,30,.92);color:#fff;border-radius:9px;padding:8px 11px;font-size:12px;line-height:1.45;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.22);pointer-events:none;max-width:calc(100% - 20px);overflow:hidden}
+.v3lead{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
+.v3solo{position:absolute;left:10px;top:46px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:calc(100% - 20px)}
+.v3solo .st{background:#14181E;color:#fff;border-radius:8px;padding:5px 10px;font-size:12.5px}.v3solo .st b{color:#8FC1FF}
+.v3solo button{border:1px solid var(--line);background:rgba(255,255,255,.96);border-radius:8px;padding:4px 10px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.v3solo button.on{background:#2A2D52;border-color:#2A2D52;color:#fff;font-weight:600}.v3solo button.x{color:#B3261E}
 .v3loc .lh{color:#8FC1FF;font-size:11.5px}.v3loc .lt{border-collapse:collapse;width:auto;min-width:0;margin-top:5px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}.v3loc .lt td{padding:1.5px 0;vertical-align:top;border:0;background:none}.v3loc .lt td:first-child{color:#AFC3DA;padding-right:10px;font-family:inherit;white-space:nowrap}.v3loc .lt .lk{color:#8796A8;font-size:11px;margin-left:4px}.v3loc .lt .ls{color:#FFB4AE;padding-top:5px;font-size:11.5px}.v3loc b{font-size:13px}.v3loc .lm{color:#AFC3DA;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}
 .locw{display:grid;grid-template-columns:1.35fr .65fr;gap:10px;margin:8px 0 4px}.locw figure{margin:0;border:1px solid #E3E8F0;border-radius:10px;background:#fff;padding:6px}.locw figcaption{font-size:11.5px;color:var(--ink3);margin:0 0 2px 2px}.locw svg{display:block;width:100%;height:auto}
 .gin textarea{width:100%;min-height:88px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}.gin .pv{margin-top:10px;font-size:13px}.gin .pv .ok{color:#1F7A45}.gin .pv .bad{color:var(--red)}
@@ -324,7 +326,7 @@ tr.row:hover td,.ritem:hover{background:#FBF7F1}
 .fbar .fl-l{font-size:12.5px;color:var(--ink3)}
 .fbar .fchip{font-size:12.5px;background:#EFEAF6;color:#3B355E;border-radius:7px;padding:3px 9px}
 .fbar .cnt{font-size:12.5px;color:var(--ink2);font-weight:600}
-.dact{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.dact{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.dact .btn.on{background:#2A2D52;border-color:#2A2D52;color:#fff}
 .drawer{width:min(560px,44vw)}
 @media (max-width:1100px){.drawer{width:min(560px,100vw)}}
 /* 프로세스 */
@@ -1015,10 +1017,10 @@ function locBlock(m){
 function locTag(m, hint, zoom){
   const L = memberLoc(m.eid); const it = info(m.eid) || { st: 'ok', open: [] };
   const head = `<b>${esc(m.mark)}</b> · ${esc(m.floor || '')}${L ? ` · 건물 ${esc(L.side)}` : ''} <span style="color:${ST[it.st].color}">●</span> ${esc(ST[it.st].label)}`;
-  if (!L) return head + (hint ? `<br><span class="lh">한 번 더 누르면 크게 보기</span>` : '');
+  if (!L) return head + (hint ? `<br><span class="lh">한 번 더 누르면 이 부재만 입면·평면으로</span>` : '');
   if (!zoom) return head + `<br><span class="lm">${L.q.lat.toFixed(7)}° N, ${L.q.lon.toFixed(7)}° E · 표고 ${L.bot.toFixed(1)}~${L.top.toFixed(1)} m</span>`
-    + (hint ? `<br><span class="lh">한 번 더 누르면 크게 보기</span>` : '');
-  // 확대했을 때: 좌표를 자세히
+    + (hint ? `<br><span class="lh">한 번 더 누르면 이 부재만 입면·평면으로</span>` : '');
+  // 단독 보기(입면·평면): 좌표를 자세히
   const ds = (it.open || []).map(d => { const q = toGeo(repPoint(d)); return q ? `<tr><td>${esc(d.id)}</td><td>${q.lat.toFixed(7)}, ${q.lon.toFixed(7)} · ${q.h.toFixed(2)} m <span class="lk">${esc(GK[(d.geom && d.geom.kind) || 'element'])}</span></td></tr>` : ''; }).join('');
   return head + `<table class="lt">
     <tr><td>위도</td><td>${L.q.lat.toFixed(7)}° N <span class="lk">${fmtDMS(L.q.lat, 'N', 'S').slice(2)}</span></td></tr>
@@ -1027,6 +1029,10 @@ function locTag(m, hint, zoom){
     <tr><td>평면직각</td><td>X ${L.tm.n.toFixed(3)} · Y ${L.tm.e.toFixed(3)} <span class="lk">EPSG:5186</span></td></tr>
     ${ds ? `<tr><td colspan="2" class="ls">진행 중 하자 위치</td></tr>${ds}` : ''}</table>`;
 }
+window.HJ3D_north = () => { const r = geoRef(); return r ? r.north : NaN; };
+window.HJ3D_soloChanged = (eid, mode) => { const m = S.members.get(String(eid)); if (m && window.HJ3D && HJ3D.locate && S.sel === String(eid)) HJ3D.locate(eid, locTag(m, false, !!mode)); syncSoloBtns(); };
+function syncSoloBtns(){ const v = window.HJ3D && HJ3D.soloView; $$('#dB [data-solo]').forEach(b => b.classList.toggle('on', !!(v && v.eid === S.sel && v.mode === b.dataset.solo))); }
+function openSolo(eid, mode){ if (!window.HJ3D || !HJ3D.ready) { toast('IFC 모델을 불러오는 중입니다'); return; } if (!HJ3D.memberBox(eid)) { toast('IFC 모델에서 이 부재를 찾지 못했습니다'); return; } scroll3D(); setTimeout(() => HJ3D.solo(eid, mode), 60); }
 window.HJ3D_zoomed = eid => { const m = S.members.get(String(eid)); if (m && window.HJ3D && HJ3D.locate) HJ3D.locate(eid, locTag(m, false, true)); };
 /* 하자 1건의 대표 위치: 점 = 그 점, 선 = 중점, 면 = 꼭짓점 평균, 부재 = 부재 상자 중심 */
 function repPoint(d){
@@ -1317,8 +1323,8 @@ window.HJ3D_info = eid => {
   const m = S.members.get(String(eid)); if (!m) return '데이터 없음';
   const it = info(eid) || {};
   const ds = (it.open || []).map(d => `${d.id} ${d.type}`).join(', ');
-  const again = S.sel != null && String(S.sel) === String(eid) && !(window.HJ3D && HJ3D.zoomed === String(eid));
-  return `<b>${esc(m.mark)}</b> · ${esc(m.floor)}${again ? ' <span style="color:#8FC1FF">· 누르면 확대</span>' : ''}<br><span style="color:${ST[it.st].color}">●</span> ${esc(ST[it.st].label)}${it.st === 'sim' ? ` (점검 작업 ${it.openT.length}건 남음)` : ''}<br><span style="opacity:.75">${esc(m.type)}</span>${ds ? `<br>${esc(ds)}` : ''}`;
+  const again = S.sel != null && String(S.sel) === String(eid) && !(window.HJ3D && HJ3D.soloView);
+  return `<b>${esc(m.mark)}</b> · ${esc(m.floor)}${again ? ' <span style="color:#8FC1FF">· 누르면 입면·평면 보기</span>' : ''}<br><span style="color:${ST[it.st].color}">●</span> ${esc(ST[it.st].label)}${it.st === 'sim' ? ` (점검 작업 ${it.openT.length}건 남음)` : ''}<br><span style="opacity:.75">${esc(m.type)}</span>${ds ? `<br>${esc(ds)}` : ''}`;
 };
 window.HJ3D_markInfo = id => { const d = S.defects.get(id); if (!d) return id; const m = S.members.get(String(d.eid)) || {}; const g = d.geom || {}; return `<b>${esc(d.id)}</b> · ${esc(d.type)} <span style="opacity:.75">(${GK[g.kind] || '부재'})</span><br>${esc(m.mark || '')} · ${esc(normSt(d.status))} · ${esc(d.phase || phaseOf(d.date))}${g.len ? `<br>길이 ${(+g.len).toFixed(2)} m` : ''}${g.area ? `<br>면적 ${(+g.area).toFixed(2)} ㎡` : ''}`; };
 window.HJ_openMark = id => openDefect(id);
@@ -1525,7 +1531,7 @@ function openMember(eid, opt = {}){
   $('#dK').textContent = `${m.cat} · ${m.type}`;
   $('#dT').innerHTML = `${esc(m.mark)} ${stChip(it.st)}`;
   keepScroll(opt.refresh, () => { $('#dB').innerHTML = `
-    <div class="dact"><button class="btn sm" id="dFocus">◎ 3D에서 이 부재로 이동</button></div>
+    <div class="dact"><button class="btn sm" id="dFocus">◎ 3D에서 이 부재로 이동</button><button class="btn sm" data-solo="elev" title="이 부재만 정면에서 본 입면">▯ 입면으로 보기</button><button class="btn sm" data-solo="plan" title="이 부재만 위에서 본 평면">▭ 평면으로 보기</button></div>
     ${locBlock(m)}
     <div class="sec"><span>BIM 부재 정보</span></div>
     ${bimInfo(m)}
@@ -1539,7 +1545,8 @@ function openMember(eid, opt = {}){
     ${detailBlock(m)}
     <div class="sec"><span>하자·보수 이력 ${ds.length}건</span>${W && can('register') ? `<button class="btn sm pri" id="dNew">+ 이 부재에 하자 등록</button>` : ''}</div>
     <div class="dlist">${ds.length ? ds.map(d => `<div class="dcard" data-did="${esc(d.id)}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(d.id)} · ${esc(d.type)}</b>${prChip(d.status)}</div><div style="color:var(--ink2);font-size:13px;margin-top:2px">${esc(d.part)} — ${esc(d.desc)}</div><div style="color:var(--ink3);font-size:12px;margin-top:2px">${esc(d.phase || phaseOf(d.date))} · ${GK[(d.geom && d.geom.kind) || 'element']} · 발생 ${esc(d.date)}${d.repairDate ? ` · 보수 ${esc(d.repairDate)}` : ''}${d.verifyDate ? ` · 종결 ${esc(d.verifyDate)}` : ''}</div></div>`).join('') : '<div class="empty" style="padding:16px">등록된 하자가 없습니다</div>'}</div>`; });
-  $('#dFocus').onclick = () => focusMember(m.eid);
+  $('#dFocus').onclick = () => { if (window.HJ3D && HJ3D.soloView) HJ3D.soloOff(); focusMember(m.eid); };
+  $$('#dB [data-solo]').forEach(b => b.onclick = () => openSolo(m.eid, b.dataset.solo)); syncSoloBtns();
   const mc = $('#mCopy'); if (mc) mc.onclick = async () => { try { await navigator.clipboard.writeText(mc.dataset.c); toast('위도, 경도, 높이를 복사했습니다'); } catch { prompt('좌표', mc.dataset.c); } };
   const nb = $('#dNew'); if (nb) nb.onclick = () => openForm(null, m.eid);
   $$('#dB .dcard').forEach(c => c.onclick = () => openDefect(c.dataset.did));
@@ -1549,7 +1556,7 @@ function openMember(eid, opt = {}){
   wireDetail(m);
   if (!opt.refresh) { showDrawer(true); if (opt.from !== 'from3d' && opt.focus !== false) focusMember(m.eid); }
   draw3D(); drawRoof();
-  if (window.HJ3D && HJ3D.locate) { const z = HJ3D.zoomed === String(m.eid); HJ3D.locate(m.eid, locTag(m, !z && !opt.refresh && opt.from === 'from3d', z)); }
+  if (window.HJ3D && HJ3D.locate) { const v = HJ3D.soloView, z = !!(v && v.eid === String(m.eid)); HJ3D.locate(m.eid, locTag(m, !z && !opt.refresh && opt.from === 'from3d', z)); }
 }
 
 /* ---------- 하자 상세 ---------- */
@@ -2745,7 +2752,7 @@ boot();
 })();
 </script>
 
-<script type="module" src="viewer_ifc.js?v=20261202c" onerror="document.getElementById('v3dMsg').textContent='3D 모듈을 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'"></script>
+<script type="module" src="viewer_ifc.js?v=20261202d" onerror="document.getElementById('v3dMsg').textContent='3D 모듈을 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'"></script>
 <script>setTimeout(() => { if (!window.HJ3D || !(window.HJ3D.ready || (window.HJ3D.info && window.HJ3D.info().err))) { const m = document.getElementById('v3dMsg'); if (m && !m.classList.contains('hide')) m.textContent = 'IFC 모델을 아직 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'; } }, 25000);</script>
 </body>
 </html>

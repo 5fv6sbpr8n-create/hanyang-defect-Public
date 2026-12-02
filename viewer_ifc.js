@@ -56,7 +56,7 @@ selBox.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(
 selBox.renderOrder = 9; selBox.visible = false; scene.add(selBox);
 
 /* ---------- IFC 모델 ---------- */
-const model = { ok: false, file: '', schema: '', elems: new Map(), byGuid: new Map(), byTag: new Map(), storeys: [], bbox: new THREE.Box3(), count: 0 };
+const model = { ok: false, file: '', schema: '', elems: new Map(), byGuid: new Map(), byTag: new Map(), storeys: [], bbox: new THREE.Box3(), count: 0, site: null };
 // elems: expressID -> { id, guid, tag, name, cls, parent, group(THREE.Group), meshes:[], bb(Box3), storey }
 const root = new THREE.Group(); scene.add(root);
 const members = new Map();    // eid -> { el, f, ... }
@@ -83,6 +83,20 @@ async function loadIfc(){
     for (let i = 0; i < sts.size(); i++) { const s = api.GetLine(mid, sts.get(i)); raw.push({ id: s.expressID, name: s.Name ? s.Name.value : '', elev: s.Elevation ? +s.Elevation.value : 0 }); }
     const scale = raw.some(s => Math.abs(s.elev) > 300) ? 0.001 : 1;      // mm 단위 파일
     model.storeys = raw.map(s => ({ ...s, elev: s.elev * scale })).sort((a, b) => a.elev - b.elev);
+    // 대지 위치 (IfcSite 위도·경도·표고) + 진북 방향 (표현 컨텍스트 TrueNorth) → 사이트가 모델 좌표를 지구 좌표로 바꿀 때 기준점
+    try {
+      const num = v => v == null ? null : typeof v === 'object' ? +(v.value ?? v._representationValue) : +v;
+      const ang = a => { if (a && !Array.isArray(a) && Array.isArray(a.value)) a = a.value; if (!a || !a.length) return null; const n = a.map(num); const sg = n.some(x => x < 0) ? -1 : 1; const [d, m = 0, sec = 0, mic = 0] = n.map(Math.abs); return sg * (d + m / 60 + (sec + mic / 1e6) / 3600); };
+      const sites = api.GetLineIDsWithType(mid, WEBIFC.IFCSITE);
+      if (sites.size()) {
+        const st = api.GetLine(mid, sites.get(0));
+        const lat = ang(st.RefLatitude), lon = ang(st.RefLongitude);
+        let north = 0;
+        const ctx = api.GetLineIDsWithType(mid, WEBIFC.IFCGEOMETRICREPRESENTATIONCONTEXT);
+        for (let i = 0; i < ctx.size(); i++) { const c = api.GetLine(mid, ctx.get(i)); const tn = c.TrueNorth && c.TrueNorth.value ? api.GetLine(mid, c.TrueNorth.value) : null; const r = tn && tn.DirectionRatios ? tn.DirectionRatios.map(num) : null; if (r && r.length >= 2) { north = Math.atan2(r[0], r[1]) * 180 / Math.PI; break; } }
+        if (lat != null && lon != null) model.site = { lat, lon, elev: (num(st.RefElevation) || 0) * scale, north: Math.round(north * 1e6) / 1e6, name: st.Name ? st.Name.value : '' };
+      }
+    } catch (e) { console.warn('IFC 대지 위치를 읽지 못했습니다', e); }
     const storeyOf = new Map();
     const cont = api.GetLineIDsWithType(mid, WEBIFC.IFCRELCONTAINEDINSPATIALSTRUCTURE);
     for (let i = 0; i < cont.size(); i++) { const r = api.GetLine(mid, cont.get(i)); const s = r.RelatingStructure && r.RelatingStructure.value; (r.RelatedElements || []).forEach(o => storeyOf.set(o.value, s)); }
@@ -421,7 +435,7 @@ window.HJ3D = {
   get floor(){ return cur.floor; },
   get ready(){ return model.ok; },
   get picking(){ return !!pick; },
-  info(){ return { ok: model.ok, err: model.err || '', file: model.file, schema: model.schema, elements: model.count, storeys: model.storeys.map(s => s.name), linked: members.size, guids: [...model.elems.values()].filter(e => e.guid && e.tag).map(e => ({ guid: e.guid, tag: e.tag, name: e.name, cls: e.cls })) }; },
+  info(){ return { ok: model.ok, err: model.err || '', file: model.file, schema: model.schema, site: model.site, elements: model.count, storeys: model.storeys.map(s => s.name), linked: members.size, guids: [...model.elems.values()].filter(e => e.guid && e.tag).map(e => ({ guid: e.guid, tag: e.tag, name: e.name, cls: e.cls })) }; },
   memberBox(eid){ const o = members.get(String(eid)); if (!o) return null; const a = o.bb.min, b = o.bb.max; return { min: [a.x, -b.z, a.y], max: [b.x, -a.z, b.y] }; },
 };
 loadIfc();

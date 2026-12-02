@@ -189,7 +189,7 @@ function outward(bb){
 }
 /* info: Map eid -> { st, n }, sel: eid|null, iso: 상태키|null, marks: [{ id, kind, pts:[[x,y,z]](IFC m), tone:'open'|'done'|'closed', n, eid }] */
 function update({ members: ms, info, sel, iso, marks, markSel }){
-  lastMembers = ms;
+  lastMembers = ms; if (zoomEid && String(sel) !== zoomEid) zoomEid = null;
   if (!model.ok) { cur.sel = sel; cur.iso = iso; cur.marks = marks || []; cur.markSel = markSel || null; return; }
   linkMembers(ms);
   const focusMode = !!(sel || iso || markSel);
@@ -210,7 +210,7 @@ function update({ members: ms, info, sel, iso, marks, markSel }){
       if (n > 0) { const p = pinSprite(n); const c = o.bb.getCenter(new THREE.Vector3()); const out = outward(o.bb); const tall = o.bb.max.y - o.bb.min.y > 6; p.position.copy(c).add(out.multiplyScalar(0.9)); if (tall) p.position.y = o.bb.min.y + 3; if (o.bb.max.y - o.bb.min.y < 1.6) p.position.y = o.bb.max.y + 0.9; scene.add(p); o.pin = p; }
       o.pinN = n;
     }
-    if (o.pin) o.pin.visible = emph && clipVisible(o.pin.position.y);
+    if (o.pin) o.pin.visible = emph && clipVisible(o.pin.position.y) && zoomEid !== eid;
   }
   const so = sel != null && members.get(String(sel));
   if (so) { so.bb.getCenter(selBox.position); const sz = so.bb.getSize(new THREE.Vector3()); selBox.scale.set(sz.x + 0.4, sz.y + 0.4, sz.z + 0.4); selBox.visible = true; }
@@ -310,14 +310,59 @@ function setFloor(v){
 let tw = null;
 function fly(tgt, pos, ms = 550){ tw = { t0: performance.now(), ms, a: { t: ctl.target.clone(), p: cam.position.clone() }, b: { t: tgt.clone(), p: pos.clone() } }; needs = true; }
 function home(){ cam.position.copy(HOME.pos); ctl.target.copy(HOME.tgt); ctl.update(); needs = true; }
-function focus(eid){
+function focusTarget(o){
+  const c = o.bb.getCenter(new THREE.Vector3()), size = o.bb.getSize(new THREE.Vector3());
+  if (size.y > 6) c.y = Math.min(c.y, model.bbox.min.y + 9);
+  return c;
+}
+function focus(eid, opt = {}){
   const o = members.get(String(eid)); if (!o) return false;
-  const c = o.bb.getCenter(new THREE.Vector3()); const size = o.bb.getSize(new THREE.Vector3()); const sz = size.length();
+  const c = focusTarget(o); const size = o.bb.getSize(new THREE.Vector3()); const sz = size.length();
   const out = outward(o.bb); const top = size.y < 1.6;
   const dir = top ? out.clone().multiplyScalar(0.35).add(new THREE.Vector3(0, 0.9, 0)) : out.clone().add(new THREE.Vector3(0.3 * Math.abs(out.z), 0.25, 0.3 * Math.abs(out.x)));
-  if (size.y > 6) c.y = Math.min(c.y, model.bbox.min.y + 9);
-  fly(c, c.clone().add(dir.normalize().multiplyScalar(top ? Math.max(26, sz * 2) : Math.max(14, Math.min(sz, 30) * 1.6))));
+  // opt.close = 선택한 부재를 한 번 더 눌러 크게 보기 → 부재가 화면을 채우도록 가깝게
+  const dist = opt.close ? (top ? Math.max(8, Math.min(sz, 30) * 0.95) : Math.max(5.5, Math.min(sz, 30) * 1.05)) : (top ? Math.max(22, sz * 1.8) : Math.max(14, Math.min(sz, 30) * 1.9));
+  fly(c, c.clone().add(dir.normalize().multiplyScalar(Math.max(ctl.minDistance + 1, dist))), opt.ms || 650);
+  zoomEid = opt.close ? String(eid) : null;
+  if (o.pin) o.pin.visible = !opt.close && clipVisible(o.pin.position.y);   // 크게 볼 때는 번호 핀이 부재를 가리지 않게
   return true;
+}
+/* 위치 표시 말풍선: 부재 위에 붙어 화면을 돌려도 따라감 */
+const loc = document.createElement('div'); loc.className = 'v3loc'; loc.style.display = 'none'; host.appendChild(loc);
+let locAt = null, locEid = null, zoomEid = null;
+function locate(eid, html){
+  const o = eid != null && members.get(String(eid));
+  if (!o || !html) { locAt = null; locEid = null; loc.style.display = 'none'; return false; }
+  const c = focusTarget(o), top = o.bb.max.y - o.bb.min.y < 1.6;
+  locAt = top ? c.clone().setY(o.bb.max.y + 0.2) : c.clone().add(outward(o.bb).multiplyScalar(0.25));
+  if (zoomEid === String(eid) && !top) locAt.y = Math.min(o.bb.max.y, c.y + 1.6);   // 확대 중에는 말풍선을 부재 위쪽에
+  locEid = String(eid); loc.innerHTML = html; loc.style.display = 'block'; placeLoc(); needs = true; return true;
+}
+const _lv = new THREE.Vector3();
+function placeLoc(){
+  if (!locAt) return;
+  const o = members.get(locEid);
+  const vis = o && o.meshes.some(m => visibleDeep(m)) && clipVisible(locAt.y);
+  _lv.copy(locAt).project(cam);
+  if (!vis || _lv.z > 1 || Math.abs(_lv.x) > 1.05 || Math.abs(_lv.y) > 1.05) { loc.style.visibility = 'hidden'; return; }
+  const w = host.clientWidth, h = host.clientHeight;
+  const ax = (_lv.x + 1) / 2 * w, ay = (1 - _lv.y) / 2 * h, cw = loc.offsetWidth, ch = loc.offsetHeight;
+  const cx = Math.max(cw / 2 + 6, Math.min(w - cw / 2 - 6, ax));   // 말풍선은 화면 안에, 화살표는 부재를 가리킴
+  loc.style.visibility = 'visible'; loc.style.left = cx + 'px'; loc.style.top = ay + 'px';
+  loc.style.setProperty('--ax', Math.max(-cw / 2 + 10, Math.min(cw / 2 - 10, ax - cx)) + 'px');
+  loc.classList.toggle('flip', ay < ch + 46);
+}
+/* 지구 좌표 등으로 받은 IFC 좌표에서 가장 가까운 관리 부재 찾기 (부재 상자 기준) */
+function nearest(p, eid){
+  const v = toThree(p); let best = null;
+  for (const [k, o] of members) {
+    if (eid != null && k !== String(eid)) continue;
+    const d = o.bb.distanceToPoint(v), sz = o.bb.getSize(new THREE.Vector3()), vol = sz.x * sz.y * sz.z;
+    if (!best || d < best.d - 1e-6 || (Math.abs(d - best.d) <= 1e-6 && vol < best.vol)) best = { k, o, d, vol };
+  }
+  if (!best) return null;
+  const s = best.o.bb.clampPoint(v, new THREE.Vector3());
+  return { eid: best.k, mark: best.o.mark, dist: +best.d.toFixed(3), pt: toIfc(s), n: toIfc(outward(best.o.bb)), floor: best.o.f };
 }
 function focusPoint(p, n){
   const v = toThree(p), d = n ? toThree(n).normalize() : outward(new THREE.Box3(v, v));
@@ -357,7 +402,11 @@ renderer.domElement.addEventListener('pointerup', e => {
   if (!down) return; const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6; down = null; if (moved) return;
   if (pick) { pickClick(e); return; }
   const mk = markAt(e); if (mk && window.HJ_openMark) { window.HJ_openMark(mk); return; }
-  const h = hitAt(e); if (h && h.object.userData.eid && window.HJ_openMember) window.HJ_openMember(h.object.userData.eid, 'from3d');
+  const h = hitAt(e); const eid = h && h.object.userData.eid;
+  if (!eid) return;
+  // 이미 선택된 부재를 한 번 더 누르면 그 부재로 확대
+  if (cur.sel != null && String(cur.sel) === String(eid)) { focus(eid, { close: true, ms: 700 }); window.HJ3D_zoomed && window.HJ3D_zoomed(eid); return; }
+  if (window.HJ_openMember) window.HJ_openMember(eid, 'from3d');
 });
 renderer.domElement.addEventListener('dblclick', e => { if (pick && (pick.kind === 'line' || pick.kind === 'area')) { e.preventDefault(); pickFinish(); } });
 
@@ -432,11 +481,13 @@ const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   requestAnimationFrame(loop);
   if (tw) { const k = Math.min(1, (performance.now() - tw.t0) / tw.ms), e = ease(k); ctl.target.lerpVectors(tw.a.t, tw.b.t, e); cam.position.lerpVectors(tw.a.p, tw.b.p, e); needs = true; if (k >= 1) tw = null; }
   const moved = ctl.update();
-  if (needs || moved) { renderer.render(scene, cam); needs = false; }
+  if (needs || moved) { renderer.render(scene, cam); placeLoc(); needs = false; }
 })();
 
 window.HJ3D = {
-  update, setFloor, focus, focusPoint, floorOf, startPick, cancelPick: pickCancel,
+  update, setFloor, focus, focusPoint, floorOf, startPick, cancelPick: pickCancel, locate, nearest,
+  get located(){ return locEid; }, get zoomed(){ return zoomEid; },
+  modelBox(){ if (!model.ok) return null; const a = model.bbox.min, b = model.bbox.max; return { min: [a.x, -b.z, a.y], max: [b.x, -a.z, b.y] }; },
   home: () => fly(HOME.tgt, HOME.pos),
   get floor(){ return cur.floor; },
   get ready(){ return model.ok; },

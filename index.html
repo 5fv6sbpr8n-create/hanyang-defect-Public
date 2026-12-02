@@ -501,6 +501,7 @@ body.demo-on .demofab{display:none}
 .vbanner.show{display:block}
 body.lc-on .vbanner{background:rgba(244,162,97,.16);border-color:rgba(244,162,97,.55);color:#FFE6CC}
 .gk{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:5px;background:#EEF1F6;color:#475569;font-weight:700;vertical-align:1px}
+.geo{margin-top:10px;padding:10px 12px;border:1px solid #E3E8F0;border-radius:10px;background:#F8FAFC}.geoH{font-weight:700;font-size:13px;margin-bottom:6px}.geo .kv{margin:0}.geoB{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 6px}.geoB a.btn{text-decoration:none}.geoF{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.geoF label{font-size:12px;color:var(--ink3);display:flex;flex-direction:column;gap:3px}.geoF input{padding:6px 8px;border:1px solid #D5DBE5;border-radius:7px;font:inherit;font-size:13px}
 .gk-point{background:#FDECEC;color:#B42318}.gk-line{background:#FFF1E0;color:#A04B00}.gk-area{background:#F3E8FF;color:#6B2FA8}
 .chip.sm{font-size:11px;padding:0 6px}
 .c-ph{background:#EEF1FB;color:#33427A}
@@ -790,12 +791,12 @@ body.lc-on .vbanner{background:rgba(244,162,97,.16);border-color:rgba(244,162,97
         <div><h4>데이터 항목</h4><table class="lkT"><tr><th>항목</th><th>관리 원칙</th></tr>
           <tr><td>하자 ID</td><td>HJ-연도-번호 (개별 하자 식별)</td></tr>
           <tr><td>부재 식별자</td><td>Mark(예: CW-5F-03) · IFC GlobalId · Revit Element ID 매핑</td></tr>
-          <tr><td>위치 · 범위</td><td>IFC 모델 좌표 XYZ(m) · 점 · 선 · 면 또는 부재 선택</td></tr>
+          <tr><td>위치 · 범위</td><td>IFC 모델 좌표 XYZ(m) · 점 · 선 · 면 또는 부재 선택 → 기준점으로 위도·경도·높이(WGS84) 환산</td></tr>
           <tr><td>상세정보</td><td>상세도 · 시방 코드 · 재료</td></tr>
           <tr><td>점검 이력</td><td>발생일 · 점검자 · 사진 · 측정값 (덮어쓰지 않고 누적)</td></tr>
           <tr><td>보수 이력</td><td>착수일 · 보수일 · 방법 · 전후 사진 · 후속 점검 결과</td></tr>
           <tr><td>상태 · 연계</td><td>등록 / 확인 / 보수 / 후속 점검 / 종결, 유사 부재 점검</td></tr></table></div>
-        <div><h4>현재 데이터</h4><div id="lkStats"></div><div id="lkIfc"></div>
+        <div><h4>현재 데이터</h4><div id="lkStats"></div><div id="lkIfc"></div><div id="lkGeo"></div>
           <ul class="lkNote"><li>좌표의 정확도는 현장 측정과 준공 모델의 정합성에 따릅니다. 모델에 없는 내부 방수·단열 정보는 상세도로 연결합니다.</li><li>부재 교체·증축으로 모델이 바뀌면 IFC 파일을 다시 내보내고, GlobalId로 기존 기록을 이어 붙입니다.</li><li>안전진단 판단이나 손상 자동 판별은 하지 않습니다. 전문기관의 점검 결과를 기록·조회합니다.</li></ul></div>
       </div>
     </div>
@@ -894,6 +895,46 @@ const phaseShort = p => ({ '1차 준공': '1차', '2차 운영': '2차', '3차 �
 const GK = { element: '부재', point: '점', line: '선', area: '면' };
 const DEFAULT_KIND = { '균열': 'line', '박리': 'area', '박락': 'area', '방수 손상': 'area', '철근 부식': 'point', '누수': 'point', '실링 불량': 'line', '실링 탈락': 'line', '외장재 손상': 'area', '마감 불량': 'area' };
 const fmtXYZ = p => p ? `X ${(+p[0]).toFixed(2)} · Y ${(+p[1]).toFixed(2)} · Z ${(+p[2]).toFixed(2)} m` : '';
+/* 지구 좌표계: 모델 좌표(IFC, m) → WGS84 위도·경도·높이, 한국 평면직각좌표(EPSG:5186)
+   기준점 = 모델 원점(0,0,0)의 위도·경도·표고 + 진북 각도(모델 +Y에서 시계 방향).
+   기준점은 ‘데이터 연계’에서 관리자가 저장한 값(settings/geo), 없으면 IFC 파일의 대지 위치(IfcSite)를 씀.
+   건물 규모(수십 m)에서는 국지 평면 근사로 cm 단위 차이 이내. */
+const REVIT_DEFAULT_SITE = { lat: 37.5665359, lon: 126.9779663 };   // 레빗 기본 위치(서울)
+function geoRef(){
+  const g = S.geo;
+  if (g && isFinite(+g.lat) && isFinite(+g.lon)) return { lat: +g.lat, lon: +g.lon, h: +g.h || 0, north: +g.north || 0, src: 'manual', note: g.note || '', at: g.at };
+  const v = window.HJ3D && HJ3D.ready && HJ3D.info ? HJ3D.info().site : null;
+  if (v) return { lat: v.lat, lon: v.lon, h: v.elev || 0, north: v.north || 0, src: 'ifc', revitDefault: Math.abs(v.lat - REVIT_DEFAULT_SITE.lat) < 1e-4 && Math.abs(v.lon - REVIT_DEFAULT_SITE.lon) < 1e-4 };
+  return null;
+}
+function toGeo(p, ref = geoRef()){
+  if (!p || !ref) return null;
+  const a = 6378137, e2 = 0.00669437999014, R = Math.PI / 180, f0 = ref.lat * R;
+  const sn = Math.sin(f0), w = 1 - e2 * sn * sn, M = a * (1 - e2) / Math.pow(w, 1.5), N = a / Math.sqrt(w);
+  const t = ref.north * R, x = +p[0], y = +p[1];
+  const dN = x * Math.sin(t) + y * Math.cos(t), dE = x * Math.cos(t) - y * Math.sin(t);
+  return { lat: ref.lat + dN / M / R, lon: ref.lon + dE / (N * Math.cos(f0)) / R, h: ref.h + (+p[2] || 0) };
+}
+function toTM5186(lat, lon){   // GRS80 TM, 원점 38°N 127°E, 가산 X 600000 · Y 200000 (중부원점)
+  const a = 6378137, f = 1 / 298.257222101, e2 = f * (2 - f), ep2 = e2 / (1 - e2), R = Math.PI / 180;
+  const M = p => a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256) * p - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * p) + (15 * e2 * e2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * p) - (35 * e2 ** 3 / 3072) * Math.sin(6 * p));
+  const p = lat * R, l = (lon - 127) * R, sp = Math.sin(p), cp = Math.cos(p), T = Math.tan(p) ** 2, C = ep2 * cp * cp, A = l * cp, N = a / Math.sqrt(1 - e2 * sp * sp);
+  const y = 200000 + N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120);
+  const x = 600000 + M(p) - M(38 * R) + N * Math.tan(p) * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720);
+  return { n: x, e: y };
+}
+const fmtDeg = v => (+v).toFixed(7) + '°';
+const fmtDMS = (v, pos, neg) => { const s = v < 0 ? neg : pos; v = Math.abs(v); const d = Math.floor(v), m = Math.floor((v - d) * 60), sec = ((v - d) * 60 - m) * 60; return `${s} ${d}° ${String(m).padStart(2, '0')}′ ${sec.toFixed(3).padStart(6, '0')}″`; };
+const fmtGeo = q => q ? `${fmtDeg(q.lat)} N, ${fmtDeg(q.lon)} E` : '';
+const mapUrl = (q, label) => `https://map.kakao.com/link/map/${encodeURIComponent(label || '손상 위치')},${(+q.lat).toFixed(7)},${(+q.lon).toFixed(7)}`;
+const osmUrl = q => `https://www.openstreetmap.org/?mlat=${(+q.lat).toFixed(7)}&mlon=${(+q.lon).toFixed(7)}#map=20/${(+q.lat).toFixed(7)}/${(+q.lon).toFixed(7)}`;
+/* 하자 1건의 대표 위치: 점 = 그 점, 선 = 중점, 면 = 꼭짓점 평균, 부재 = 부재 상자 중심 */
+function repPoint(d){
+  const g = d.geom || {}, pts = g.pts || [];
+  if (pts.length) { const n = pts.length; return [0, 1, 2].map(i => pts.reduce((s, q) => s + (+q[i] || 0), 0) / n); }
+  const b = window.HJ3D && HJ3D.ready && HJ3D.memberBox ? HJ3D.memberBox(d.eid) : null;
+  return b ? [0, 1, 2].map(i => (b.min[i] + b.max[i]) / 2) : null;
+}
 
 function cap(name){
   return new Promise(res => {
@@ -1429,7 +1470,25 @@ function geomBlock(d, W){
       ${p ? `<dt>모델 좌표</dt><dd class="mono">${esc(fmtXYZ(p))}${(g.pts || []).length > 1 ? ` <span class="hint">외 ${(g.pts.length - 1)}점</span>` : ''}<div class="hint">IFC 모델 좌표계(m) 기준 · 정확도는 현장 측정과 준공 모델의 정합성에 따름</div></dd>` : `<dt>모델 좌표</dt><dd>${NA(k === 'element' ? '부재 단위 기록' : '지정되지 않음')}</dd>`}
       ${g.len ? `<dt>길이</dt><dd>${(+g.len).toFixed(2)} m <span class="hint">모델에서 잰 값</span></dd>` : ''}
       ${g.area ? `<dt>면적</dt><dd>${(+g.area).toFixed(2)} ㎡ <span class="hint">모델에서 잰 값</span></dd>` : ''}
-    </dl>`;
+    </dl>${geoBlock(d)}`;
+}
+function geoBlock(d){
+  const ref = geoRef(), rp = repPoint(d), q = toGeo(rp, ref);
+  if (!ref) return `<div class="geo"><div class="geoH">지구 좌표 (WGS84)</div><div class="hint">${window.HJ3D && HJ3D.ready ? '기준점이 없습니다. ‘데이터 연계’에서 대지 위치를 정해 주세요' : 'IFC 모델을 불러오면 표시됩니다'}</div></div>`;
+  if (!q) return `<div class="geo"><div class="geoH">지구 좌표 (WGS84)</div><div class="hint">위치를 지정하거나 3D 모델에서 부재를 찾으면 표시됩니다</div></div>`;
+  const g = d.geom || {}, k = g.kind || 'element', pts = g.pts || [];
+  const what = k === 'point' ? '손상 위치' : k === 'line' ? `중점 (시작~끝 ${pts.length}점)` : k === 'area' ? `범위 중심 (꼭짓점 ${pts.length}개)` : '부재 중심';
+  const tm = toTM5186(q.lat, q.lon);
+  const ends = k === 'line' && pts.length >= 2 ? [pts[0], pts[pts.length - 1]].map(x => toGeo(x, ref)) : null;
+  return `<div class="geo"><div class="geoH">지구 좌표 (WGS84) <span class="hint">${what}</span></div>
+    <dl class="kv">
+      <dt>위도 · 경도</dt><dd class="mono">${fmtGeo(q)}<div class="hint">${fmtDMS(q.lat, 'N', 'S')} · ${fmtDMS(q.lon, 'E', 'W')}</div></dd>
+      <dt>높이</dt><dd class="mono">${q.h.toFixed(2)} m <span class="hint">기준 표고 ${(+ref.h).toFixed(2)} m + 모델 높이</span></dd>
+      <dt>평면직각좌표</dt><dd class="mono">X(N) ${tm.n.toFixed(3)} · Y(E) ${tm.e.toFixed(3)} m <span class="hint">EPSG:5186 중부원점</span></dd>
+      ${ends ? `<dt>선의 양 끝</dt><dd class="mono">${fmtGeo(ends[0])}<br>${fmtGeo(ends[1])}</dd>` : ''}
+    </dl>
+    <div class="geoB"><a class="btn sm" href="${esc(mapUrl(q, d.id))}" target="_blank" rel="noopener">카카오맵에서 보기</a><a class="btn sm" href="${esc(osmUrl(q))}" target="_blank" rel="noopener">OpenStreetMap</a><button class="btn sm" id="gCopy" data-c="${esc(`${(+q.lat).toFixed(7)}, ${(+q.lon).toFixed(7)}, ${q.h.toFixed(2)}`)}">좌표 복사</button></div>
+    <div class="hint">${ref.src === 'manual' ? '기준점: 관리자가 정한 대지 위치' : `기준점: IFC 파일의 대지 위치(IfcSite)${ref.revitDefault ? ' · <b style="color:#B26B00">레빗 기본 위치(서울)로 보입니다. ‘데이터 연계’에서 실제 대지 위치로 바꿔 주세요</b>' : ''}`} · 진북 ${(+ref.north).toFixed(1)}° · 정확도는 기준점 측량과 모델 정합성에 따름</div></div>`;
 }
 function measureBlock(d, W){
   const ms = (d.measures || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -1522,6 +1581,7 @@ function openDefect(id, opt = {}){
   $('#dMem').onclick = () => openMember(d.eid, { focus: false });
   $('#dFocus').onclick = () => focusDefect(d);
   const gs = $('#gShow'); if (gs) gs.onclick = () => focusDefect(d);
+  const gc = $('#gCopy'); if (gc) gc.onclick = async () => { try { await navigator.clipboard.writeText(gc.dataset.c); toast('위도, 경도, 높이를 복사했습니다'); } catch { prompt('좌표', gc.dataset.c); } };
   const gp = $('#gPick'); if (gp) gp.onclick = () => repick(d);
   const ma = $('#mAdd'); if (ma) ma.onclick = () => addMeasure(d);
   const fa = $('#fAdd'); if (fa) fa.onclick = () => addFollow(d);
@@ -1997,7 +2057,8 @@ function renderFormGeo(){
   const k = formCtx.kind || 'element', g = formCtx.geom && formCtx.geom.kind === k ? formCtx.geom : null;
   $$('#fKind button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
   $('#fPick').textContent = k === 'element' ? '3D에서 부재 선택' : g ? '3D에서 다시 지정' : '3D에서 위치 지정';
-  $('#fGeo').innerHTML = g && g.pts && g.pts.length ? `<b>${GK[k]}</b> ${esc(fmtXYZ(g.pts[0]))}${g.pts.length > 1 ? ` 외 ${g.pts.length - 1}점` : ''}${g.len ? ` · 길이 ${(+g.len).toFixed(2)} m` : ''}${g.area ? ` · 면적 ${(+g.area).toFixed(2)} ㎡` : ''}` : k === 'element' ? '<span class="hint">부재 전체로 기록 (좌표 없음)</span>' : '<span class="hint" style="color:#B26B00">아직 위치를 지정하지 않았습니다 · 지정하지 않으면 부재 단위로 저장</span>';
+  const fq = g && g.pts && g.pts.length ? toGeo(repPoint({ geom: g })) : null;
+  $('#fGeo').innerHTML = g && g.pts && g.pts.length ? `<b>${GK[k]}</b> ${esc(fmtXYZ(g.pts[0]))}${g.pts.length > 1 ? ` 외 ${g.pts.length - 1}점` : ''}${g.len ? ` · 길이 ${(+g.len).toFixed(2)} m` : ''}${g.area ? ` · 면적 ${(+g.area).toFixed(2)} ㎡` : ''}${fq ? `<br><span class="hint">지구 좌표 ${esc(fmtGeo(fq))} · 높이 ${fq.h.toFixed(2)} m</span>` : ''}` : k === 'element' ? '<span class="hint">부재 전체로 기록 (좌표 없음)</span>' : '<span class="hint" style="color:#B26B00">아직 위치를 지정하지 않았습니다 · 지정하지 않으면 부재 단위로 저장</span>';
 }
 $('#fKind').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; formCtx.kind = b.dataset.k; renderFormGeo(); });
 $('#form').type.addEventListener('change', () => { if (!formCtx.geom && !editing) { formCtx.kind = DEFAULT_KIND[$('#form').type.value] || 'element'; renderFormGeo(); } });
@@ -2102,11 +2163,11 @@ $('#bExport').onclick = async () => {
   ws['!cols'] = [5,8,24,11,14,6,11,16,13,10,14,36,11,22,26,22,40,22,14,24,24].map(w => ({ wch: w }));
   ws['!merges'] = [{ s:{r:0,c:0}, e:{r:0,c:7} }];
   XLSX.utils.book_append_sheet(wb, ws, '하자관리표');
-  const hist = [['하자 ID','부재 위치 (Mark)','Element ID','IFC GlobalId','부재 구분','생애주기 단계','하자 유형','발생 위치','하자 내용','발생일','점검자·기관','진행 상태','보수 상태','위치 표현','X (m)','Y (m)','Z (m)','길이 (m)','면적 (㎡)','우선순위','하자 원인','보수 방법','보수 착수일','보수일','보수 내용','후속 점검 기록','종결 확인일','후속 점검 결과','측정 기록','최근 측정','담당·업체','보수 전 사진','보수 후 사진','최근 기록','최근 수정']];
-  sortedDefects().forEach(d => { const m = S.members.get(String(d.eid)) || {}; const last = (d.log||[]).slice(-1)[0]; const g = d.geom || { kind: 'element' }; const p0 = (g.pts || [])[0] || []; const ms = (d.measures || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))); const lm = ms[ms.length - 1];
-    hist.push([d.id, m.mark||'', hasRealId(m) ? Number(m.eid) : d.eid, m.ifcGuid || '', m.cat||'', d.phase || phaseOf(d.date), d.type, d.part, d.desc, d.date, d.inspector || '', normSt(d.status), repairLabel(d.status), GK[g.kind] || '부재', p0[0] ?? '', p0[1] ?? '', p0[2] ?? '', g.len ?? '', g.area ?? '', d.priority || '', d.cause||'', d.method||'', d.startDate || '', d.repairDate||'', d.repairDesc||'', (d.follows || []).map(f => `${f.date} ${f.result}`).join(' / '), d.verifyDate||'', d.verifyResult||'', ms.length, lm ? [lm.date, lm.width != null ? `폭 ${lm.width}mm` : '', lm.length != null ? `길이 ${lm.length}m` : '', lm.area != null ? `면적 ${lm.area}㎡` : ''].filter(Boolean).join(' ') : '', d.owner||'', (d.photos||[]).length, (d.photosAfter||[]).length, last ? last.msg : '', fmtT(d.updatedAt)]); });
+  const hist = [['하자 ID','부재 위치 (Mark)','Element ID','IFC GlobalId','부재 구분','생애주기 단계','하자 유형','발생 위치','하자 내용','발생일','점검자·기관','진행 상태','보수 상태','위치 표현','X (m)','Y (m)','Z (m)','위도 (WGS84)','경도 (WGS84)','높이 (m)','평면직각 X (EPSG:5186)','평면직각 Y (EPSG:5186)','길이 (m)','면적 (㎡)','우선순위','하자 원인','보수 방법','보수 착수일','보수일','보수 내용','후속 점검 기록','종결 확인일','후속 점검 결과','측정 기록','최근 측정','담당·업체','보수 전 사진','보수 후 사진','최근 기록','최근 수정']];
+  sortedDefects().forEach(d => { const m = S.members.get(String(d.eid)) || {}; const last = (d.log||[]).slice(-1)[0]; const g = d.geom || { kind: 'element' }; const p0 = (g.pts || [])[0] || []; const ms = (d.measures || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))); const lm = ms[ms.length - 1]; const gq = toGeo(repPoint(d)); const gt = gq ? toTM5186(gq.lat, gq.lon) : null;
+    hist.push([d.id, m.mark||'', hasRealId(m) ? Number(m.eid) : d.eid, m.ifcGuid || '', m.cat||'', d.phase || phaseOf(d.date), d.type, d.part, d.desc, d.date, d.inspector || '', normSt(d.status), repairLabel(d.status), GK[g.kind] || '부재', p0[0] ?? '', p0[1] ?? '', p0[2] ?? '', gq ? +gq.lat.toFixed(7) : '', gq ? +gq.lon.toFixed(7) : '', gq ? +gq.h.toFixed(2) : '', gt ? +gt.n.toFixed(3) : '', gt ? +gt.e.toFixed(3) : '', g.len ?? '', g.area ?? '', d.priority || '', d.cause||'', d.method||'', d.startDate || '', d.repairDate||'', d.repairDesc||'', (d.follows || []).map(f => `${f.date} ${f.result}`).join(' / '), d.verifyDate||'', d.verifyResult||'', ms.length, lm ? [lm.date, lm.width != null ? `폭 ${lm.width}mm` : '', lm.length != null ? `길이 ${lm.length}m` : '', lm.area != null ? `면적 ${lm.area}㎡` : ''].filter(Boolean).join(' ') : '', d.owner||'', (d.photos||[]).length, (d.photosAfter||[]).length, last ? last.msg : '', fmtT(d.updatedAt)]); });
   const ws2 = XLSX.utils.aoa_to_sheet(hist);
-  ws2['!cols'] = [13,14,11,24,8,10,10,14,36,11,16,10,14,8,8,8,8,8,8,8,30,30,11,11,30,30,11,30,8,26,16,8,8,40,16].map(w => ({ wch: w }));
+  ws2['!cols'] = [13,14,11,24,8,10,10,14,36,11,16,10,14,8,8,8,8,13,13,9,15,15,8,8,8,30,30,11,11,30,30,11,30,8,26,16,8,8,40,16].map(w => ({ wch: w }));
   XLSX.utils.book_append_sheet(wb, ws2, '하자 이력');
   const ins = [['부재 위치 (Mark)','Element ID','유형 (Revit)','원인 하자 ID','원인 하자 상태','점검 상태','작업 남음','메모·사유','연결된 하자','최근 변경']];
   sortedMembers().forEach(m => { const it = info(m.eid); (it ? it.tasks : []).forEach(t => ins.push([m.mark, hasRealId(m) ? Number(m.eid) : m.eid, m.type, t.d.id, normSt(t.d.status), t.status, t.open ? '예' : '아니오', t.rec ? (t.rec.note || '') : '', t.rec && t.rec.linked || '', t.rec ? fmtT(t.rec.at) : ''])); });
@@ -2214,9 +2275,34 @@ function openLink(){
     try { for (const m of [...fill, ...diff]) { await withRetry(() => S.db.doc('members/' + m.eid).update({ ifcGuid: tagMap.get(String(m.eid)), ifcFile: v.file })); ok++; } toast(`IFC GlobalId ${ok}개를 저장했습니다`); openLink(); }
     catch (e) { toast(dbErr(e) + ` (${ok}개 저장됨)`); b.disabled = false; }
   };
+  renderGeoRef();
   $('#mLink').classList.add('on');
 }
 $('#bLink').onclick = openLink;
+function renderGeoRef(){
+  const el = $('#lkGeo'); if (!el) return;
+  const ref = geoRef(), v = window.HJ3D && HJ3D.ready ? HJ3D.info().site : null, ed = can('ifc');
+  const val = (k, d) => ref ? (+ref[k]).toFixed(d) : '';
+  el.innerHTML = `<div class="prev" style="margin-top:10px"><b>지구 좌표 기준점</b> (모델 원점 0,0,0의 위치)<br>
+    ${ref ? `${fmtGeo(ref)} · 표고 ${(+ref.h).toFixed(2)} m · 진북 ${(+ref.north).toFixed(2)}° <span class="hint">${ref.src === 'manual' ? '관리자가 정한 값' : 'IFC 대지 위치(IfcSite)'}</span>
+      ${ref.revitDefault ? '<br><span style="color:#B26B00">IFC의 대지 위치가 레빗 기본값(서울)으로 보입니다. 실제 대지의 위도·경도를 넣어 주세요.</span>' : ''}
+      <div class="geoB"><a class="btn sm" href="${esc(mapUrl(ref, '모델 원점'))}" target="_blank" rel="noopener">기준점 지도에서 보기</a></div>` : '<span class="hint">IFC 모델을 불러오면 대지 위치를 읽습니다</span>'}
+    ${ed ? `<div class="geoF"><label>위도 (°)<input id="gLat" inputmode="decimal" value="${val('lat', 7)}"></label><label>경도 (°)<input id="gLon" inputmode="decimal" value="${val('lon', 7)}"></label><label>기준 표고 (m)<input id="gH" inputmode="decimal" value="${val('h', 2)}"></label><label>진북 각도 (°)<input id="gN" inputmode="decimal" value="${val('north', 2)}" title="모델 +Y축에서 진북까지 시계 방향 각도"></label></div>
+      <div class="hint" style="margin-top:4px">진북 각도: 모델 +Y축(프로젝트 북쪽)에서 진북까지 시계 방향 각도 · 측량값이나 레빗 ‘프로젝트 위치’ 값을 넣습니다</div>
+      <div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm navy" id="gSave">기준점 저장</button>${S.geo && v ? '<button class="btn sm" id="gReset">IFC 대지 위치로 되돌리기</button>' : ''}</div>` : ''}</div>`;
+  const sv = $('#gSave'); if (sv) sv.onclick = async () => {
+    const n = id => +String($(id).value).trim();
+    const g = { lat: n('#gLat'), lon: n('#gLon'), h: n('#gH') || 0, north: n('#gN') || 0 };
+    if (!(Math.abs(g.lat) <= 90 && Math.abs(g.lon) <= 180) || !isFinite(g.lat) || !isFinite(g.lon) || !String($('#gLat').value).trim() || !String($('#gLon').value).trim()) { toast('위도·경도를 숫자로 넣어 주세요 (예: 37.2969, 126.8346)'); return; }
+    if (!isFinite(g.h) || !isFinite(g.north)) { toast('표고·진북 각도를 숫자로 넣어 주세요'); return; }
+    sv.disabled = true;
+    try { await withRetry(() => S.db.doc('settings/geo').set({ ...g, at: new Date().toISOString(), by: S.me || '' })); S.geo = g; toast('지구 좌표 기준점을 저장했습니다'); renderGeoRef(); }
+    catch (e) { toast(dbErr(e)); sv.disabled = false; }
+  };
+  const rs = $('#gReset'); if (rs) rs.onclick = async () => {
+    try { await withRetry(() => S.db.doc('settings/geo').delete()); S.geo = null; toast('IFC 대지 위치를 기준점으로 씁니다'); renderGeoRef(); } catch (e) { toast(dbErr(e)); }
+  };
+}
 
 /* ---------- 시연 가이드 (기존 화면 위에서 단계별로 조작) ---------- */
 const demo = { on: false, step: 0 };
@@ -2449,6 +2535,11 @@ async function boot(){
     if (!snap.metadata.fromCache) S.loadedI = true;
     sched();
   }, () => { S.loadedI = true; });
+  db.collection('settings').onSnapshot(snap => {
+    const g = snap.docs.find(d => d.id === 'geo'); S.geo = g ? g.data() : null;
+    if (S.drawer || $('#mLink').classList.contains('on')) sched();
+    if ($('#mLink').classList.contains('on')) renderGeoRef();
+  }, () => {});
   db.collection('details').onSnapshot(snap => {
     S.details = new Map(snap.docs.map(d => [d.id, d.data()]));
     if (S.drawer) sched();
@@ -2459,7 +2550,7 @@ boot();
 })();
 </script>
 
-<script type="module" src="viewer_ifc.js?v=20261130b" onerror="document.getElementById('v3dMsg').textContent='3D 모듈을 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'"></script>
+<script type="module" src="viewer_ifc.js?v=20261202" onerror="document.getElementById('v3dMsg').textContent='3D 모듈을 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'"></script>
 <script>setTimeout(() => { if (!window.HJ3D || !(window.HJ3D.ready || (window.HJ3D.info && window.HJ3D.info().err))) { const m = document.getElementById('v3dMsg'); if (m && !m.classList.contains('hide')) m.textContent = 'IFC 모델을 아직 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'; } }, 25000);</script>
 </body>
 </html>

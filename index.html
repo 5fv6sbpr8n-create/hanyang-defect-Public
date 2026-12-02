@@ -900,11 +900,17 @@ const fmtXYZ = p => p ? `X ${(+p[0]).toFixed(2)} · Y ${(+p[1]).toFixed(2)} · Z
    기준점은 ‘데이터 연계’에서 관리자가 저장한 값(settings/geo), 없으면 IFC 파일의 대지 위치(IfcSite)를 씀.
    건물 규모(수십 m)에서는 국지 평면 근사로 cm 단위 차이 이내. */
 const REVIT_DEFAULT_SITE = { lat: 37.5665359, lon: 126.9779663 };   // 레빗 기본 위치(서울)
+/* 레빗 → IFC → 사이트 연동: 레빗 ‘프로젝트 위치’(위도·경도)와 공유좌표(EPSG:5186 E·N·표고, 도북 각도)를 IFC로 내보내면
+   IfcSite 위도·경도·표고 + 표현 컨텍스트 원점·진북으로 들어오고, 사이트가 그대로 읽어 기준점으로 씀 */
 function geoRef(){
   const g = S.geo;
   if (g && isFinite(+g.lat) && isFinite(+g.lon)) return { lat: +g.lat, lon: +g.lon, h: +g.h || 0, north: +g.north || 0, src: 'manual', note: g.note || '', at: g.at };
   const v = window.HJ3D && HJ3D.ready && HJ3D.info ? HJ3D.info().site : null;
-  if (v) return { lat: v.lat, lon: v.lon, h: v.elev || 0, north: v.north || 0, src: 'ifc', revitDefault: Math.abs(v.lat - REVIT_DEFAULT_SITE.lat) < 1e-4 && Math.abs(v.lon - REVIT_DEFAULT_SITE.lon) < 1e-4 };
+  if (v) {
+    // 레빗 공유좌표가 있으면 IFC 진북 = 공유좌표 북쪽(EPSG:5186 도북) → 자오선수차만큼 보정해 진북으로
+    const conv = v.shared ? -Math.atan(Math.tan((v.lon - 127) * Math.PI / 180) * Math.sin(v.lat * Math.PI / 180)) * 180 / Math.PI : 0;
+    return { lat: v.lat, lon: v.lon, h: v.elev || 0, north: (v.north || 0) + conv, grid: v.north || 0, conv, shared: v.shared, src: 'ifc', revitDefault: Math.abs(v.lat - REVIT_DEFAULT_SITE.lat) < 1e-4 && Math.abs(v.lon - REVIT_DEFAULT_SITE.lon) < 1e-4 };
+  }
   return null;
 }
 function toGeo(p, ref = geoRef()){
@@ -2286,6 +2292,7 @@ function renderGeoRef(){
   el.innerHTML = `<div class="prev" style="margin-top:10px"><b>지구 좌표 기준점</b> (모델 원점 0,0,0의 위치)<br>
     ${ref ? `${fmtGeo(ref)} · 표고 ${(+ref.h).toFixed(2)} m · 진북 ${(+ref.north).toFixed(2)}° <span class="hint">${ref.src === 'manual' ? '관리자가 정한 값' : 'IFC 대지 위치(IfcSite)'}</span>
       ${ref.revitDefault ? '<br><span style="color:#B26B00">IFC의 대지 위치가 레빗 기본값(서울)으로 보입니다. 실제 대지의 위도·경도를 넣어 주세요.</span>' : ''}
+      ${ref.shared ? (() => { const t = toTM5186(ref.lat, ref.lon), d = Math.hypot(t.e - ref.shared.e, t.n - ref.shared.n); return `<br>레빗 공유좌표 원점 (EPSG:5186) E ${ref.shared.e.toFixed(3)} · N ${ref.shared.n.toFixed(3)} · 표고 ${ref.shared.h.toFixed(2)} m <span class="hint">도북 ${(+ref.grid).toFixed(4)}° + 자오선수차 ${(+ref.conv).toFixed(4)}° = 진북 ${(+ref.north).toFixed(4)}° · 위도·경도와의 차이 ${d < 0.0005 ? '0.000' : d.toFixed(3)} m</span>`; })() : ''}
       <div class="geoB"><a class="btn sm" href="${esc(mapUrl(ref, '모델 원점'))}" target="_blank" rel="noopener">기준점 지도에서 보기</a></div>` : '<span class="hint">IFC 모델을 불러오면 대지 위치를 읽습니다</span>'}
     ${ed ? `<div class="geoF"><label>위도 (°)<input id="gLat" inputmode="decimal" value="${val('lat', 7)}"></label><label>경도 (°)<input id="gLon" inputmode="decimal" value="${val('lon', 7)}"></label><label>기준 표고 (m)<input id="gH" inputmode="decimal" value="${val('h', 2)}"></label><label>진북 각도 (°)<input id="gN" inputmode="decimal" value="${val('north', 2)}" title="모델 +Y축에서 진북까지 시계 방향 각도"></label></div>
       <div class="hint" style="margin-top:4px">진북 각도: 모델 +Y축(프로젝트 북쪽)에서 진북까지 시계 방향 각도 · 측량값이나 레빗 ‘프로젝트 위치’ 값을 넣습니다</div>
@@ -2550,7 +2557,7 @@ boot();
 })();
 </script>
 
-<script type="module" src="viewer_ifc.js?v=20261202" onerror="document.getElementById('v3dMsg').textContent='3D 모듈을 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'"></script>
+<script type="module" src="viewer_ifc.js?v=20261202b" onerror="document.getElementById('v3dMsg').textContent='3D 모듈을 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'"></script>
 <script>setTimeout(() => { if (!window.HJ3D || !(window.HJ3D.ready || (window.HJ3D.info && window.HJ3D.info().err))) { const m = document.getElementById('v3dMsg'); if (m && !m.classList.contains('hide')) m.textContent = 'IFC 모델을 아직 불러오지 못했습니다. 네트워크를 확인한 뒤 새로고침해 주세요.'; } }, 25000);</script>
 </body>
 </html>

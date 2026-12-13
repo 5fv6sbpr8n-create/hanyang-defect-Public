@@ -510,6 +510,8 @@ body.demo-on .demofab{display:none}
 .vbanner.show{display:block}
 body.lc-on .vbanner{background:rgba(244,162,97,.16);border-color:rgba(244,162,97,.55);color:#FFE6CC}
 .gk{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:5px;background:#EEF1F6;color:#475569;font-weight:700;vertical-align:1px}
+.easy{background:#fff;border:1px solid #E3E8F0;border-left:4px solid #E5534B;border-radius:10px;padding:9px 12px;margin:2px 0 6px}.easy .et{font-size:15px;font-weight:800;color:var(--ink)}.easy .el{font-size:13.5px;color:#334155;margin-top:2px}
+.osm{margin:6px 0 2px;border:1px solid #E3E8F0;border-radius:10px;overflow:hidden;background:#fff}.osm iframe{display:block;width:100%;height:190px;border:0}.osm figcaption{font-size:11.5px;color:var(--ink3);padding:4px 8px}
 .geo{margin-top:10px;padding:10px 12px;border:1px solid #E3E8F0;border-radius:10px;background:#F8FAFC}.geoH{font-weight:700;font-size:13px;margin-bottom:6px}.geo .kv{margin:0}.geoB{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 6px}.geoB a.btn{text-decoration:none}.geoF{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.geoF label{font-size:12px;color:var(--ink3);display:flex;flex-direction:column;gap:3px}.geoF input{padding:6px 8px;border:1px solid #D5DBE5;border-radius:7px;font:inherit;font-size:13px}
 .gk-point{background:#FDECEC;color:#B42318}.gk-line{background:#FFF1E0;color:#A04B00}.gk-area{background:#F3E8FF;color:#6B2FA8}
 .chip.sm{font-size:11px;padding:0 6px}
@@ -1000,13 +1002,84 @@ function locFigures(L, mark){
     <text x="4" y="${SH - 6}" font-size="10" fill="#6B7684">표고(m) · 지반 ${(L.ref.h + mb.min[2]).toFixed(1)}</text></svg>`;
   return `<div class="locw"><figure><figcaption>평면 위치 (N = 진북)</figcaption>${plan}</figure><figure><figcaption>높이 위치</figcaption>${sec}</figure></div>`;
 }
+/* ---------- 쉬운 위치 설명: 층 · 어느 쪽 면 · 모서리에서 거리 · 지상 높이 ---------- */
+const DIR8K = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
+function floorKo(f){ f = String(f || ''); if (/^(RF|지붕|옥상)/i.test(f)) return '옥상'; const m = f.match(/^B?(\d+)F$/i); return m ? (f[0].toUpperCase() === 'B' ? '지하 ' : '') + m[1] + '층' : f; }
+function trueBearing(dx, dy, ref){ const t = (+ref.north || 0) * Math.PI / 180; const dN = dx * Math.sin(t) + dy * Math.cos(t), dE = dx * Math.cos(t) - dy * Math.sin(t); return (Math.atan2(dE, dN) * 180 / Math.PI + 360) % 360; }
+function siteName(){
+  const v = window.HJ3D && HJ3D.ready && HJ3D.info ? HJ3D.info().site : null, r = geoRef(); const n = (S.geo && S.geo.note) || (v && v.name) || '';
+  if (/경상/.test(n) || (r && Math.abs(r.lat - 37.29972) < 0.0008 && Math.abs(r.lon - 126.83575) < 0.0008)) return '한양대 ERICA 경상관 자리';
+  return n && !/^default$/i.test(n) ? n : '';
+}
+function describeLoc(p, eid){
+  const ref = geoRef(), mb = window.HJ3D && HJ3D.ready && HJ3D.modelBox ? HJ3D.modelBox() : null;
+  if (!ref || !mb || !p) return null;
+  const m = S.members.get(String(eid)) || {}, x = +p[0], y = +p[1], z = +p[2];
+  const fl = floorKo(m.floor), cat = m.cat || '부재';
+  const d = { W: x - mb.min[0], E: mb.max[0] - x, S: y - mb.min[1], N: mb.max[1] - y };
+  const nm = { W: [-1, 0], E: [1, 0], S: [0, -1], N: [0, 1] };
+  const dirName = (v, eight) => { const b = trueBearing(v[0], v[1], ref); return eight ? DIR8K[Math.round(b / 45) % 8] : bearingName(b); };
+  const roofSlab = /옥상/.test(cat) || (z >= mb.max[2] - 0.6 && Math.min(d.W, d.E, d.S, d.N) > 1.2);
+  const H = Math.max(0, z);
+  if (roofSlab) {
+    const kx = d.W < d.E ? 'W' : 'E', ky = d.S < d.N ? 'S' : 'N';
+    const a = `${dirName(nm[kx])}쪽 끝에서 ${d[kx].toFixed(1)} m`, b = `${dirName(nm[ky])}쪽 끝에서 ${d[ky].toFixed(1)} m`;
+    return { title: `옥상 · ${cat === '옥상' ? '옥상 바닥(방수층)' : cat}`, line: `${a}, ${b}`, face: '옥상', H, ref, mb };
+  }
+  const k = Object.keys(d).reduce((a, b) => d[a] <= d[b] ? a : b);   // 가장 가까운 외벽 면
+  const face = dirName(nm[k]) + '쪽';
+  const along = (k === 'W' || k === 'E') ? [['S', y - mb.min[1]], ['N', mb.max[1] - y]] : [['W', x - mb.min[0]], ['E', mb.max[0] - x]];
+  const [ek, ed] = along[0][1] <= along[1][1] ? along[0] : along[1];
+  return { title: `${fl ? fl + ' · ' : ''}${face} 면 ${cat}`, line: `${face} 면의 ${dirName(nm[ek])}쪽 끝에서 ${ed.toFixed(1)} m · 지상 ${H.toFixed(1)} m`, face, H, ref, mb };
+}
+/* 평면(진북 기준 면 이름 표시) + 높이 그림: 점 p(빨강)와 부재 상자(옅게) */
+function locVisual(p, eid, label){
+  const D = describeLoc(p, eid); if (!D) return '';
+  const { ref, mb } = D, b = window.HJ3D && HJ3D.memberBox ? HJ3D.memberBox(eid) : null;
+  const W = 320, Hh = 190, padX = 52, padY = 30;
+  const bw = mb.max[0] - mb.min[0], bd = mb.max[1] - mb.min[1], sc = Math.min((W - padX * 2) / bw, (Hh - padY * 2) / bd);
+  const ox = (W - bw * sc) / 2, oy = (Hh - bd * sc) / 2;
+  const X = x => ox + (x - mb.min[0]) * sc, Y = y => oy + (mb.max[1] - y) * sc;
+  const fn = v => bearingName(trueBearing(v[0], v[1], ref));
+  const lab = (x, y, t, a) => `<text x="${x}" y="${y}" font-size="10.5" fill="#4A5563" text-anchor="${a || 'middle'}" font-weight="600">${t}쪽</text>`;
+  const t = (+ref.north || 0) * Math.PI / 180, nx = Math.sin(t), ny = -Math.cos(t);
+  const px = X(+p[0]), py = Y(+p[1]);
+  const plan = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="평면에서 본 위치">
+    <rect x="${X(mb.min[0])}" y="${Y(mb.max[1])}" width="${bw * sc}" height="${bd * sc}" fill="#EEF2F7" stroke="#8A96A6" stroke-width="1.4" rx="2"/>
+    ${b ? `<rect x="${X(b.min[0]) - 1}" y="${Y(b.max[1]) - 1}" width="${Math.max(3, (b.max[0] - b.min[0]) * sc) + 2}" height="${Math.max(3, (b.max[1] - b.min[1]) * sc) + 2}" fill="#F5B7B3" stroke="#E5534B" stroke-width="1"/>` : ''}
+    ${lab(W / 2, Y(mb.max[1]) - 7, fn([0, 1]))}${lab(W / 2, Y(mb.min[1]) + 15, fn([0, -1]))}
+    ${lab(X(mb.min[0]) - 5, Hh / 2 + 4, fn([-1, 0]), 'end')}${lab(X(mb.max[0]) + 5, Hh / 2 + 4, fn([1, 0]), 'start')}
+    <circle cx="${px}" cy="${py}" r="9" fill="rgba(229,83,75,.18)"/><circle cx="${px}" cy="${py}" r="4.5" fill="#E5534B" stroke="#fff" stroke-width="1.5"/>
+    <g transform="translate(${W - 18} 20)"><line x1="${-nx * 10}" y1="${-ny * 10}" x2="${nx * 10}" y2="${ny * 10}" stroke="#14181E" stroke-width="1.5"/><path d="M${nx * 12} ${ny * 12} L${nx * 5 - ny * 4} ${ny * 5 + nx * 4} L${nx * 5 + ny * 4} ${ny * 5 - nx * 4}Z" fill="#14181E"/><text x="${nx * 19}" y="${ny * 19 + 4}" font-size="10" font-weight="700" text-anchor="middle">N</text></g></svg>`;
+  const hz = mb.max[2] - Math.min(0, mb.min[2]), SH = 190, SW = 110, top = 16, bot = 22, k = (SH - top - bot) / Math.max(hz, 1);
+  const Z = z => SH - bot - (z - Math.min(0, mb.min[2])) * k, pz = Z(+p[2]);
+  const nF = (window.HJ3D && HJ3D.info && (HJ3D.info().storeys || []).length) || 0;
+  let lines = ''; const fh = hz / Math.max(1, nF || 7); for (let i = 1; i < (nF || 7); i++) lines += `<line x1="34" x2="68" y1="${Z(i * fh)}" y2="${Z(i * fh)}" stroke="#D5DCE5" stroke-width="1"/>`;
+  const sec = `<svg viewBox="0 0 ${SW} ${SH}" role="img" aria-label="높이 위치">
+    <rect x="34" y="${Z(mb.max[2])}" width="34" height="${hz * k}" fill="#EEF2F7" stroke="#8A96A6" stroke-width="1.2"/>${lines}
+    <line x1="14" y1="${Z(0)}" x2="${SW - 6}" y2="${Z(0)}" stroke="#6B7684" stroke-width="1.4"/><text x="16" y="${Z(0) + 13}" font-size="9.5" fill="#6B7684">지면</text>
+    <line x1="30" x2="72" y1="${pz}" y2="${pz}" stroke="#E5534B" stroke-width="2"/><circle cx="51" cy="${pz}" r="4" fill="#E5534B" stroke="#fff" stroke-width="1.2"/>
+    <text x="75" y="${pz + 4}" font-size="10.5" font-weight="700" fill="#B3261E">${D.H.toFixed(1)} m</text></svg>`;
+  return `<div class="locw"><figure><figcaption>위에서 본 위치 ${label ? '· ' + esc(label) : ''}</figcaption>${plan}</figure><figure><figcaption>지면에서 높이</figcaption>${sec}</figure></div>`;
+}
+function osmEmbed(q){
+  const dl = 0.0011, dn = 0.0007;
+  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${(q.lon - dl).toFixed(6)}%2C${(q.lat - dn).toFixed(6)}%2C${(q.lon + dl).toFixed(6)}%2C${(q.lat + dn).toFixed(6)}&layer=mapnik&marker=${q.lat.toFixed(7)}%2C${q.lon.toFixed(7)}`;
+  return `<figure class="osm"><iframe loading="lazy" src="${src}" title="지도에서 위치" referrerpolicy="no-referrer"></iframe><figcaption>캠퍼스 지도에서 위치 · <a href="${esc(osmUrl(q))}" target="_blank" rel="noopener">© OpenStreetMap</a></figcaption></figure>`;
+}
+function easyLoc(p, eid, label){
+  const D = describeLoc(p, eid), q = toGeo(p); if (!D || !q) return '';
+  const sn = siteName();
+  return `<div class="easy"><div class="et">📍 ${esc(D.title)}</div><div class="el">${esc(D.line)}</div>${sn ? `<div class="hint">${esc(sn)} · 한양빌딩 (예시 배치)</div>` : ''}</div>
+    ${locVisual(p, eid, label)}${osmEmbed(q)}`;
+}
 function locBlock(m){
   const L = memberLoc(m.eid);
   if (!L) return `<div class="sec"><span>위치</span></div><dl class="kv"><dt>층</dt><dd>${esc(m.floor || '')}</dd><dt>지구 좌표</dt><dd>${NA(window.HJ3D && HJ3D.ready ? 'IFC 모델에서 이 부재를 찾지 못함' : 'IFC 모델 불러오는 중')}</dd></dl>`;
   return `<div class="sec"><span>위치 <span class="hint">부재 중심 기준</span></span></div>
-    ${locFigures(L, m.mark)}
+    ${easyLoc(L.c, m.eid, m.mark) || locFigures(L, m.mark)}
+    <div class="geoH" style="margin-top:10px">지구 좌표 (WGS84)</div>
     <dl class="kv">
-      <dt>건물 내 위치</dt><dd><b>${esc(m.floor || '')}</b> · 건물 <b>${esc(L.side)}</b>${L.side !== '중앙' ? ` <span class="hint">건물 중심에서 ${L.dist.toFixed(1)} m</span>` : ''}</dd>
       <dt>위도 · 경도</dt><dd class="mono">${fmtGeo(L.q)}<div class="hint">${fmtDMS(L.q.lat, 'N', 'S')} · ${fmtDMS(L.q.lon, 'E', 'W')}</div></dd>
       <dt>높이 (표고)</dt><dd class="mono">${L.bot.toFixed(2)} ~ ${L.top.toFixed(2)} m <span class="hint">부재 하단 ~ 상단</span></dd>
       <dt>평면직각좌표</dt><dd class="mono">X(N) ${L.tm.n.toFixed(3)} · Y(E) ${L.tm.e.toFixed(3)} m <span class="hint">EPSG:5186</span></dd>
@@ -1016,7 +1089,8 @@ function locBlock(m){
 }
 function locTag(m, hint, zoom){
   const L = memberLoc(m.eid); const it = info(m.eid) || { st: 'ok', open: [] };
-  const head = `<b>${esc(m.mark)}</b> · ${esc(m.floor || '')}${L ? ` · 건물 ${esc(L.side)}` : ''} <span style="color:${ST[it.st].color}">●</span> ${esc(ST[it.st].label)}`;
+  const Dl = L ? describeLoc(L.c, m.eid) : null;
+  const head = `<b>${esc(m.mark)}</b> · ${esc(Dl ? Dl.title : (m.floor || ''))} <span style="color:${ST[it.st].color}">●</span> ${esc(ST[it.st].label)}${Dl ? `<br><span class="lh" style="color:#DCE6F2">${esc(Dl.line)}</span>` : ''}`;
   if (!L) return head + (hint ? `<br><span class="lh">한 번 더 누르면 이 부재만 입면·평면으로</span>` : '');
   if (!zoom) return head + `<br><span class="lm">${L.q.lat.toFixed(7)}° N, ${L.q.lon.toFixed(7)}° E · 표고 ${L.bot.toFixed(1)}~${L.top.toFixed(1)} m</span>`
     + (hint ? `<br><span class="lh">한 번 더 누르면 이 부재만 입면·평면으로</span>` : '');
@@ -1591,7 +1665,7 @@ function geoBlock(d){
   const what = k === 'point' ? '손상 위치' : k === 'line' ? `중점 (시작~끝 ${pts.length}점)` : k === 'area' ? `범위 중심 (꼭짓점 ${pts.length}개)` : '부재 중심';
   const tm = toTM5186(q.lat, q.lon);
   const ends = k === 'line' && pts.length >= 2 ? [pts[0], pts[pts.length - 1]].map(x => toGeo(x, ref)) : null;
-  return `<div class="geo"><div class="geoH">지구 좌표 (WGS84) <span class="hint">${what}</span></div>
+  return `<div class="geo">${easyLoc(rp, d.eid, `${d.id} ${what}`)}<div class="geoH" style="margin-top:10px">지구 좌표 (WGS84) <span class="hint">${what}</span></div>
     <dl class="kv">
       <dt>위도 · 경도</dt><dd class="mono">${fmtGeo(q)}<div class="hint">${fmtDMS(q.lat, 'N', 'S')} · ${fmtDMS(q.lon, 'E', 'W')}</div></dd>
       <dt>높이</dt><dd class="mono">${q.h.toFixed(2)} m <span class="hint">기준 표고 ${(+ref.h).toFixed(2)} m + 모델 높이</span></dd>
@@ -2364,11 +2438,11 @@ $('#bExport').onclick = async () => {
   ws['!cols'] = [5,8,24,11,14,6,11,16,13,10,14,36,11,22,26,22,40,22,14,24,24,13,13,9,14,14].map(w => ({ wch: w }));
   ws['!merges'] = [{ s:{r:0,c:0}, e:{r:0,c:7} }];
   XLSX.utils.book_append_sheet(wb, ws, '하자관리표');
-  const hist = [['하자 ID','부재 위치 (Mark)','Element ID','IFC GlobalId','부재 구분','생애주기 단계','하자 유형','발생 위치','하자 내용','발생일','점검자·기관','진행 상태','보수 상태','위치 표현','X (m)','Y (m)','Z (m)','위도 (WGS84)','경도 (WGS84)','높이 (m)','평면직각 X (EPSG:5186)','평면직각 Y (EPSG:5186)','길이 (m)','면적 (㎡)','우선순위','하자 원인','보수 방법','보수 착수일','보수일','보수 내용','후속 점검 기록','종결 확인일','후속 점검 결과','측정 기록','최근 측정','담당·업체','보수 전 사진','보수 후 사진','최근 기록','최근 수정']];
+  const hist = [['하자 ID','부재 위치 (Mark)','Element ID','IFC GlobalId','부재 구분','생애주기 단계','하자 유형','발생 위치','하자 내용','발생일','점검자·기관','진행 상태','보수 상태','위치 표현','위치 설명','X (m)','Y (m)','Z (m)','위도 (WGS84)','경도 (WGS84)','높이 (m)','평면직각 X (EPSG:5186)','평면직각 Y (EPSG:5186)','길이 (m)','면적 (㎡)','우선순위','하자 원인','보수 방법','보수 착수일','보수일','보수 내용','후속 점검 기록','종결 확인일','후속 점검 결과','측정 기록','최근 측정','담당·업체','보수 전 사진','보수 후 사진','최근 기록','최근 수정']];
   sortedDefects().forEach(d => { const m = S.members.get(String(d.eid)) || {}; const last = (d.log||[]).slice(-1)[0]; const g = d.geom || { kind: 'element' }; const p0 = (g.pts || [])[0] || []; const ms = (d.measures || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))); const lm = ms[ms.length - 1]; const gq = toGeo(repPoint(d)); const gt = gq ? toTM5186(gq.lat, gq.lon) : null;
-    hist.push([d.id, m.mark||'', hasRealId(m) ? Number(m.eid) : d.eid, m.ifcGuid || '', m.cat||'', d.phase || phaseOf(d.date), d.type, d.part, d.desc, d.date, d.inspector || '', normSt(d.status), repairLabel(d.status), GK[g.kind] || '부재', p0[0] ?? '', p0[1] ?? '', p0[2] ?? '', gq ? +gq.lat.toFixed(7) : '', gq ? +gq.lon.toFixed(7) : '', gq ? +gq.h.toFixed(2) : '', gt ? +gt.n.toFixed(3) : '', gt ? +gt.e.toFixed(3) : '', g.len ?? '', g.area ?? '', d.priority || '', d.cause||'', d.method||'', d.startDate || '', d.repairDate||'', d.repairDesc||'', (d.follows || []).map(f => `${f.date} ${f.result}`).join(' / '), d.verifyDate||'', d.verifyResult||'', ms.length, lm ? [lm.date, lm.width != null ? `폭 ${lm.width}mm` : '', lm.length != null ? `길이 ${lm.length}m` : '', lm.area != null ? `면적 ${lm.area}㎡` : ''].filter(Boolean).join(' ') : '', d.owner||'', (d.photos||[]).length, (d.photosAfter||[]).length, last ? last.msg : '', fmtT(d.updatedAt)]); });
+    hist.push([d.id, m.mark||'', hasRealId(m) ? Number(m.eid) : d.eid, m.ifcGuid || '', m.cat||'', d.phase || phaseOf(d.date), d.type, d.part, d.desc, d.date, d.inspector || '', normSt(d.status), repairLabel(d.status), GK[g.kind] || '부재', (() => { const D = describeLoc(repPoint(d), d.eid); return D ? `${D.title} / ${D.line}` : ''; })(), p0[0] ?? '', p0[1] ?? '', p0[2] ?? '', gq ? +gq.lat.toFixed(7) : '', gq ? +gq.lon.toFixed(7) : '', gq ? +gq.h.toFixed(2) : '', gt ? +gt.n.toFixed(3) : '', gt ? +gt.e.toFixed(3) : '', g.len ?? '', g.area ?? '', d.priority || '', d.cause||'', d.method||'', d.startDate || '', d.repairDate||'', d.repairDesc||'', (d.follows || []).map(f => `${f.date} ${f.result}`).join(' / '), d.verifyDate||'', d.verifyResult||'', ms.length, lm ? [lm.date, lm.width != null ? `폭 ${lm.width}mm` : '', lm.length != null ? `길이 ${lm.length}m` : '', lm.area != null ? `면적 ${lm.area}㎡` : ''].filter(Boolean).join(' ') : '', d.owner||'', (d.photos||[]).length, (d.photosAfter||[]).length, last ? last.msg : '', fmtT(d.updatedAt)]); });
   const ws2 = XLSX.utils.aoa_to_sheet(hist);
-  ws2['!cols'] = [13,14,11,24,8,10,10,14,36,11,16,10,14,8,8,8,8,13,13,9,15,15,8,8,8,30,30,11,11,30,30,11,30,8,26,16,8,8,40,16].map(w => ({ wch: w }));
+  ws2['!cols'] = [13,14,11,24,8,10,10,14,36,11,16,10,14,8,44,8,8,8,13,13,9,15,15,8,8,8,30,30,11,11,30,30,11,30,8,26,16,8,8,40,16].map(w => ({ wch: w }));
   XLSX.utils.book_append_sheet(wb, ws2, '하자 이력');
   const ins = [['부재 위치 (Mark)','Element ID','유형 (Revit)','원인 하자 ID','원인 하자 상태','점검 상태','작업 남음','메모·사유','연결된 하자','최근 변경']];
   sortedMembers().forEach(m => { const it = info(m.eid); (it ? it.tasks : []).forEach(t => ins.push([m.mark, hasRealId(m) ? Number(m.eid) : m.eid, m.type, t.d.id, normSt(t.d.status), t.status, t.open ? '예' : '아니오', t.rec ? (t.rec.note || '') : '', t.rec && t.rec.linked || '', t.rec ? fmtT(t.rec.at) : ''])); });

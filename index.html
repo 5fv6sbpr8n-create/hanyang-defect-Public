@@ -1002,7 +1002,26 @@ function locFigures(L, mark){
     <text x="4" y="${SH - 6}" font-size="10" fill="#6B7684">표고(m) · 지반 ${(L.ref.h + mb.min[2]).toFixed(1)}</text></svg>`;
   return `<div class="locw"><figure><figcaption>평면 위치 (N = 진북)</figcaption>${plan}</figure><figure><figcaption>높이 위치</figcaption>${sec}</figure></div>`;
 }
-/* ---------- 쉬운 위치 설명: 층 · 어느 쪽 면 · 모서리에서 거리 · 지상 높이 ---------- */
+/* ---------- 실(방) 배치: 사이트 전용 예시 (모델 좌표 m, 원점 = 건물 남서쪽 모서리) ----------
+   [실 번호, 실 이름, x0, y0, x1, y1] · 남측 x01~03 · 북측 x04~06 · 복도 07·08 · 코어 09·10 */
+const ROOMS = {"levels":[{"floor":"1F","z0":0.0,"z1":4.5,"rooms":[["101","카페",0,0,12,7],["102","관리사무소",12,0,24,7],["103","로비 (주출입구)",24,0,36,7],["104","전기실",0,13,12,18],["105","기계실",12,13,24,18],["106","방재실",24,13,36,18],["107","서측 복도",0,7,14,13],["108","동측 홀",22,7,36,13],["109","계단실",14,7,18,13],["110","승강기·화장실",18,7,22,13]]},{"floor":"2F","z0":4.5,"z1":8.1,"rooms":[["201","사무실",0,0,12,7],["202","사무실",12,0,24,7],["203","사무실",24,0,36,7],["204","회의실",0,13,12,18],["205","탕비실",12,13,24,18],["206","회의실",24,13,36,18],["207","서측 복도",0,7,14,13],["208","동측 복도",22,7,36,13],["209","계단실",14,7,18,13],["210","승강기·화장실",18,7,22,13]]},{"floor":"3F","z0":8.1,"z1":11.7,"rooms":[["301","사무실",0,0,12,7],["302","사무실",12,0,24,7],["303","사무실",24,0,36,7],["304","회의실",0,13,12,18],["305","탕비실",12,13,24,18],["306","회의실",24,13,36,18],["307","서측 복도",0,7,14,13],["308","동측 복도",22,7,36,13],["309","계단실",14,7,18,13],["310","승강기·화장실",18,7,22,13]]},{"floor":"4F","z0":11.7,"z1":15.3,"rooms":[["401","사무실",0,0,12,7],["402","사무실",12,0,24,7],["403","사무실",24,0,36,7],["404","회의실",0,13,12,18],["405","탕비실",12,13,24,18],["406","회의실",24,13,36,18],["407","서측 복도",0,7,14,13],["408","동측 복도",22,7,36,13],["409","계단실",14,7,18,13],["410","승강기·화장실",18,7,22,13]]},{"floor":"5F","z0":15.3,"z1":18.9,"rooms":[["501","사무실",0,0,12,7],["502","사무실",12,0,24,7],["503","사무실",24,0,36,7],["504","회의실",0,13,12,18],["505","탕비실",12,13,24,18],["506","회의실",24,13,36,18],["507","서측 복도",0,7,14,13],["508","동측 복도",22,7,36,13],["509","계단실",14,7,18,13],["510","승강기·화장실",18,7,22,13]]},{"floor":"6F","z0":18.9,"z1":22.5,"rooms":[["601","사무실",0,0,12,7],["602","사무실",12,0,24,7],["603","사무실",24,0,36,7],["604","회의실",0,13,12,18],["605","탕비실",12,13,24,18],["606","회의실",24,13,36,18],["607","서측 복도",0,7,14,13],["608","동측 복도",22,7,36,13],["609","계단실",14,7,18,13],["610","승강기·화장실",18,7,22,13]]},{"floor":"7F","z0":22.5,"z1":26.1,"rooms":[["701","사무실",0,0,12,7],["702","사무실",12,0,24,7],["703","사무실",24,0,36,7],["704","회의실",0,13,12,18],["705","탕비실",12,13,24,18],["706","회의실",24,13,36,18],["707","서측 복도",0,7,14,13],["708","동측 복도",22,7,36,13],["709","계단실",14,7,18,13],["710","승강기·화장실",18,7,22,13]]}]};
+function levelAt(z){ return ROOMS.levels.find(l => z >= l.z0 - 0.05 && z < l.z1 - 0.05) || null; }
+/* 점 p가 속한 실 (외벽 위의 점은 그 벽 안쪽 실) */
+function roomAt(p, eid){
+  if (!p) return null;
+  let z = +p[2];
+  const b = eid != null && window.HJ3D && HJ3D.memberBox ? HJ3D.memberBox(eid) : null;
+  if (b && b.max[2] - b.min[2] > 5 && (!S.defects || true)) { /* 여러 층에 걸친 부재는 점 높이로 판단 */ }
+  const L = levelAt(z); if (!L) return null;
+  const x = +p[0], y = +p[1]; let best = null;
+  for (const r of L.rooms) {
+    const dx = Math.max(r[2] - x, 0, x - r[4]), dy = Math.max(r[3] - y, 0, y - r[5]), d = Math.hypot(dx, dy);
+    if (d <= 0.8 && (!best || d < best.d)) best = { d, no: r[0], name: r[1], rect: r, floor: L.floor };
+  }
+  return best;
+}
+function roomLabel(r){ return !r ? '' : /복도|홀|계단|승강기/.test(r.name) ? `${r.name}${/복도|홀/.test(r.name) ? '' : ` (${r.no})`}` : `${r.no}호 ${r.name}`; }
+/* ---------- 쉬운 위치 설명: 층 · 실 · 어느 쪽 면 · 모서리에서 거리 · 지상 높이 ---------- */
 const DIR8K = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
 function floorKo(f){ f = String(f || ''); if (/^(RF|지붕|옥상)/i.test(f)) return '옥상'; const m = f.match(/^B?(\d+)F$/i); return m ? (f[0].toUpperCase() === 'B' ? '지하 ' : '') + m[1] + '층' : f; }
 function trueBearing(dx, dy, ref){ const t = (+ref.north || 0) * Math.PI / 180; const dN = dx * Math.sin(t) + dy * Math.cos(t), dE = dx * Math.cos(t) - dy * Math.sin(t); return (Math.atan2(dE, dN) * 180 / Math.PI + 360) % 360; }
@@ -1016,6 +1035,9 @@ function describeLoc(p, eid){
   if (!ref || !mb || !p) return null;
   const m = S.members.get(String(eid)) || {}, x = +p[0], y = +p[1], z = +p[2];
   const fl = floorKo(m.floor), cat = m.cat || '부재';
+  const mbx = window.HJ3D && HJ3D.memberBox ? HJ3D.memberBox(eid) : null;
+  const tall = mbx && mbx.max[2] - mbx.min[2] > 5 && Math.abs(z - (mbx.min[2] + mbx.max[2]) / 2) < 0.01;   // 여러 층에 걸친 부재의 중심점
+  const room = tall ? null : roomAt(p, eid), rl = roomLabel(room);
   const d = { W: x - mb.min[0], E: mb.max[0] - x, S: y - mb.min[1], N: mb.max[1] - y };
   const nm = { W: [-1, 0], E: [1, 0], S: [0, -1], N: [0, 1] };
   const dirName = (v, eight) => { const b = trueBearing(v[0], v[1], ref); return eight ? DIR8K[Math.round(b / 45) % 8] : bearingName(b); };
@@ -1024,13 +1046,14 @@ function describeLoc(p, eid){
   if (roofSlab) {
     const kx = d.W < d.E ? 'W' : 'E', ky = d.S < d.N ? 'S' : 'N';
     const a = `${dirName(nm[kx])}쪽 끝에서 ${d[kx].toFixed(1)} m`, b = `${dirName(nm[ky])}쪽 끝에서 ${d[ky].toFixed(1)} m`;
-    return { title: `옥상 · ${cat === '옥상' ? '옥상 바닥(방수층)' : cat}`, line: `${a}, ${b}`, face: '옥상', H, ref, mb };
+    return { title: `옥상 · ${cat === '옥상' ? '옥상 바닥(방수층)' : cat}`, line: `${a}, ${b}`, face: '옥상', H, ref, mb, room: null };
   }
   const k = Object.keys(d).reduce((a, b) => d[a] <= d[b] ? a : b);   // 가장 가까운 외벽 면
   const face = dirName(nm[k]) + '쪽';
   const along = (k === 'W' || k === 'E') ? [['S', y - mb.min[1]], ['N', mb.max[1] - y]] : [['W', x - mb.min[0]], ['E', mb.max[0] - x]];
   const [ek, ed] = along[0][1] <= along[1][1] ? along[0] : along[1];
-  return { title: `${fl ? fl + ' · ' : ''}${face} 면 ${cat}`, line: `${face} 면의 ${dirName(nm[ek])}쪽 끝에서 ${ed.toFixed(1)} m · 지상 ${H.toFixed(1)} m`, face, H, ref, mb };
+  const flr = room ? floorKo(room.floor) : fl;
+  return { title: `${flr ? flr + ' ' : ''}${rl ? rl + ' · ' : (flr ? '· ' : '')}${face} 면 ${cat}`, line: `${rl ? rl + ' 바깥 ' : ''}${face} 면의 ${dirName(nm[ek])}쪽 끝에서 ${ed.toFixed(1)} m · 지상 ${H.toFixed(1)} m`, face, H, ref, mb, room, floor: flr };
 }
 /* 평면(진북 기준 면 이름 표시) + 높이 그림: 점 p(빨강)와 부재 상자(옅게) */
 function locVisual(p, eid, label){
@@ -1046,6 +1069,10 @@ function locVisual(p, eid, label){
   const px = X(+p[0]), py = Y(+p[1]);
   const plan = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="평면에서 본 위치">
     <rect x="${X(mb.min[0])}" y="${Y(mb.max[1])}" width="${bw * sc}" height="${bd * sc}" fill="#EEF2F7" stroke="#8A96A6" stroke-width="1.4" rx="2"/>
+    ${(() => { const L = D.room ? ROOMS.levels.find(l => l.floor === D.room.floor) : null; if (!L) return '';
+      return L.rooms.map(r => { const on = r[0] === D.room.no, w = (r[4] - r[2]) * sc, h = (r[5] - r[3]) * sc, core = /계단|승강기/.test(r[1]);
+        return `<rect x="${X(r[2])}" y="${Y(r[5])}" width="${w}" height="${h}" fill="${on ? '#FFF1C2' : core ? '#E2E7EE' : 'none'}" stroke="${on ? '#D9A21B' : '#B9C3CF'}" stroke-width="${on ? 1.6 : 0.8}"/>`
+          + (w > 26 && h > 14 ? `<text x="${X(r[2]) + w / 2}" y="${Y(r[5]) + h / 2 + 3.5}" font-size="${on ? 10.5 : 9}" font-weight="${on ? 800 : 500}" text-anchor="middle" fill="${on ? '#8A5A00' : '#7A8796'}">${/복도|홀|계단|승강기/.test(r[1]) ? (core ? r[1].replace('승강기·화장실', 'EV·WC') : r[1].replace(/ .*/, '').replace('서측', '복도').replace('동측', '복도')) : r[0]}</text>` : ''); }).join(''); })()}
     ${b ? `<rect x="${X(b.min[0]) - 1}" y="${Y(b.max[1]) - 1}" width="${Math.max(3, (b.max[0] - b.min[0]) * sc) + 2}" height="${Math.max(3, (b.max[1] - b.min[1]) * sc) + 2}" fill="#F5B7B3" stroke="#E5534B" stroke-width="1"/>` : ''}
     ${lab(W / 2, Y(mb.max[1]) - 7, fn([0, 1]))}${lab(W / 2, Y(mb.min[1]) + 15, fn([0, -1]))}
     ${lab(X(mb.min[0]) - 5, Hh / 2 + 4, fn([-1, 0]), 'end')}${lab(X(mb.max[0]) + 5, Hh / 2 + 4, fn([1, 0]), 'start')}
@@ -1060,7 +1087,7 @@ function locVisual(p, eid, label){
     <line x1="14" y1="${Z(0)}" x2="${SW - 6}" y2="${Z(0)}" stroke="#6B7684" stroke-width="1.4"/><text x="16" y="${Z(0) + 13}" font-size="9.5" fill="#6B7684">지면</text>
     <line x1="30" x2="72" y1="${pz}" y2="${pz}" stroke="#E5534B" stroke-width="2"/><circle cx="51" cy="${pz}" r="4" fill="#E5534B" stroke="#fff" stroke-width="1.2"/>
     <text x="75" y="${pz + 4}" font-size="10.5" font-weight="700" fill="#B3261E">${D.H.toFixed(1)} m</text></svg>`;
-  return `<div class="locw"><figure><figcaption>위에서 본 위치 ${label ? '· ' + esc(label) : ''}</figcaption>${plan}</figure><figure><figcaption>지면에서 높이</figcaption>${sec}</figure></div>`;
+  return `<div class="locw"><figure><figcaption>${D.room ? `${esc(floorKo(D.room.floor))} 평면 · <b style="color:#8A5A00">${esc(roomLabel(D.room))}</b>` : '위에서 본 위치'} ${label ? '· ' + esc(label) : ''}</figcaption>${plan}</figure><figure><figcaption>지면에서 높이</figcaption>${sec}</figure></div>`;
 }
 function osmEmbed(q){
   const dl = 0.0011, dn = 0.0007;
@@ -1070,7 +1097,7 @@ function osmEmbed(q){
 function easyLoc(p, eid, label){
   const D = describeLoc(p, eid), q = toGeo(p); if (!D || !q) return '';
   const sn = siteName();
-  return `<div class="easy"><div class="et">📍 ${esc(D.title)}</div><div class="el">${esc(D.line)}</div>${sn ? `<div class="hint">${esc(sn)} · 한양빌딩 (예시 배치)</div>` : ''}</div>
+  return `<div class="easy"><div class="et">📍 ${esc(D.title)}</div><div class="el">${esc(D.line)}</div>${sn ? `<div class="hint">${esc(sn)} · 한양빌딩 (예시 배치)${D.room ? ' · 실 배치는 사이트용 예시' : ''}</div>` : ''}</div>
     ${locVisual(p, eid, label)}${osmEmbed(q)}`;
 }
 function locBlock(m){
@@ -2422,10 +2449,10 @@ function exportRows(){
     const geo = gq ? [gq.lat.toFixed(7), gq.lon.toFixed(7), gq.h.toFixed(2), gt.n.toFixed(3), gt.e.toFixed(3)] : ['', '', '', '', ''];
     return [m.no || i+1, m.cat, m.type, hasRealId(m) ? Number(m.eid) : m.eid, m.mark, m.floor, od.length ? '하자 발생' : '없음', REVIT_STATE[it.st || 'ok'] || ST[it.st || 'ok'].label,
       j('id'), j('type'), j('part'), j('desc'), od.length ? od.map(d=>d.date).sort().pop() : '', m.detail || '', m.spec || '', m.url || '',
-      m.uniqueId || '', m.material || '', od.length ? od.map(d => repairLabel(d.status)).join(' / ') : it.done.length ? it.done.map(d => normSt(d.status)).join(' / ') : '', it.tasks.length ? it.tasks.map(t => `${t.d.id}:${t.status}`).join(' / ') : '', m.ifcGuid || '', ...geo];
+      m.uniqueId || '', m.material || '', od.length ? od.map(d => repairLabel(d.status)).join(' / ') : it.done.length ? it.done.map(d => normSt(d.status)).join(' / ') : '', it.tasks.length ? it.tasks.map(t => `${t.d.id}:${t.status}`).join(' / ') : '', m.ifcGuid || '', ...geo, (() => { const b = window.HJ3D && HJ3D.memberBox ? HJ3D.memberBox(m.eid) : null; if (!b) return ''; const D = describeLoc([0, 1, 2].map(i => (b.min[i] + b.max[i]) / 2), m.eid); return D && D.room ? `${floorKo(D.room.floor)} ${roomLabel(D.room)}` : ''; })()];
   });
 }
-const HDR = ['No','부재 구분','유형 (Revit)','Element ID','부재 위치 (Mark)','층','하자 발생 여부','관리 상태','하자 ID','하자 유형','하자 부위','하자 내용','점검일','상세도 번호','시방 코드','상세정보 URL','UniqueId','재료','보수 상태','유사 점검 상태','IFC GlobalId','하자 위도','하자 경도','하자 높이','하자 평면좌표 X','하자 평면좌표 Y'];
+const HDR = ['No','부재 구분','유형 (Revit)','Element ID','부재 위치 (Mark)','층','하자 발생 여부','관리 상태','하자 ID','하자 유형','하자 부위','하자 내용','점검일','상세도 번호','시방 코드','상세정보 URL','UniqueId','재료','보수 상태','유사 점검 상태','IFC GlobalId','하자 위도','하자 경도','하자 높이','하자 평면좌표 X','하자 평면좌표 Y','실'];
 $('#bExport').onclick = async () => {
   if (PV.on) { toast('예시 화면에서는 내보낼 수 없습니다. 시연 가이드에서 예시 보기를 끝낸 뒤 내보내 주세요'); return; }
   if (LC.on || S.asOf) { toast('지난 시점 조회나 생애주기 시연 중에는 내보낼 수 없습니다. ‘현재’로 돌아간 뒤 내보내 주세요'); return; }
@@ -2435,14 +2462,14 @@ $('#bExport').onclick = async () => {
   const wb = XLSX.utils.book_new();
   const aoa = [['한양빌딩 부재 하자관리표'], [`하자관리 사이트에서 내보냄 · ${fmtT(new Date().toISOString())} · 관리 상태는 진행 중 하자와 유사 부재 점검 결과로 계산됨 · Element ID로 Revit 부재를 찾음 · 하자 위도·경도(WGS84)·높이(m)·평면좌표 X(N)·Y(E)(EPSG:5186)는 진행 중 하자의 대표 위치`], [], HDR, ...exportRows()];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [5,8,24,11,14,6,11,16,13,10,14,36,11,22,26,22,40,22,14,24,24,13,13,9,14,14].map(w => ({ wch: w }));
+  ws['!cols'] = [5,8,24,11,14,6,11,16,13,10,14,36,11,22,26,22,40,22,14,24,24,13,13,9,14,14,18].map(w => ({ wch: w }));
   ws['!merges'] = [{ s:{r:0,c:0}, e:{r:0,c:7} }];
   XLSX.utils.book_append_sheet(wb, ws, '하자관리표');
-  const hist = [['하자 ID','부재 위치 (Mark)','Element ID','IFC GlobalId','부재 구분','생애주기 단계','하자 유형','발생 위치','하자 내용','발생일','점검자·기관','진행 상태','보수 상태','위치 표현','위치 설명','X (m)','Y (m)','Z (m)','위도 (WGS84)','경도 (WGS84)','높이 (m)','평면직각 X (EPSG:5186)','평면직각 Y (EPSG:5186)','길이 (m)','면적 (㎡)','우선순위','하자 원인','보수 방법','보수 착수일','보수일','보수 내용','후속 점검 기록','종결 확인일','후속 점검 결과','측정 기록','최근 측정','담당·업체','보수 전 사진','보수 후 사진','최근 기록','최근 수정']];
+  const hist = [['하자 ID','부재 위치 (Mark)','Element ID','IFC GlobalId','부재 구분','생애주기 단계','하자 유형','발생 위치','하자 내용','발생일','점검자·기관','진행 상태','보수 상태','위치 표현','실','위치 설명','X (m)','Y (m)','Z (m)','위도 (WGS84)','경도 (WGS84)','높이 (m)','평면직각 X (EPSG:5186)','평면직각 Y (EPSG:5186)','길이 (m)','면적 (㎡)','우선순위','하자 원인','보수 방법','보수 착수일','보수일','보수 내용','후속 점검 기록','종결 확인일','후속 점검 결과','측정 기록','최근 측정','담당·업체','보수 전 사진','보수 후 사진','최근 기록','최근 수정']];
   sortedDefects().forEach(d => { const m = S.members.get(String(d.eid)) || {}; const last = (d.log||[]).slice(-1)[0]; const g = d.geom || { kind: 'element' }; const p0 = (g.pts || [])[0] || []; const ms = (d.measures || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))); const lm = ms[ms.length - 1]; const gq = toGeo(repPoint(d)); const gt = gq ? toTM5186(gq.lat, gq.lon) : null;
-    hist.push([d.id, m.mark||'', hasRealId(m) ? Number(m.eid) : d.eid, m.ifcGuid || '', m.cat||'', d.phase || phaseOf(d.date), d.type, d.part, d.desc, d.date, d.inspector || '', normSt(d.status), repairLabel(d.status), GK[g.kind] || '부재', (() => { const D = describeLoc(repPoint(d), d.eid); return D ? `${D.title} / ${D.line}` : ''; })(), p0[0] ?? '', p0[1] ?? '', p0[2] ?? '', gq ? +gq.lat.toFixed(7) : '', gq ? +gq.lon.toFixed(7) : '', gq ? +gq.h.toFixed(2) : '', gt ? +gt.n.toFixed(3) : '', gt ? +gt.e.toFixed(3) : '', g.len ?? '', g.area ?? '', d.priority || '', d.cause||'', d.method||'', d.startDate || '', d.repairDate||'', d.repairDesc||'', (d.follows || []).map(f => `${f.date} ${f.result}`).join(' / '), d.verifyDate||'', d.verifyResult||'', ms.length, lm ? [lm.date, lm.width != null ? `폭 ${lm.width}mm` : '', lm.length != null ? `길이 ${lm.length}m` : '', lm.area != null ? `면적 ${lm.area}㎡` : ''].filter(Boolean).join(' ') : '', d.owner||'', (d.photos||[]).length, (d.photosAfter||[]).length, last ? last.msg : '', fmtT(d.updatedAt)]); });
+    hist.push([d.id, m.mark||'', hasRealId(m) ? Number(m.eid) : d.eid, m.ifcGuid || '', m.cat||'', d.phase || phaseOf(d.date), d.type, d.part, d.desc, d.date, d.inspector || '', normSt(d.status), repairLabel(d.status), GK[g.kind] || '부재', (() => { const D = describeLoc(repPoint(d), d.eid); return D && D.room ? `${floorKo(D.room.floor)} ${roomLabel(D.room)}` : ''; })(), (() => { const D = describeLoc(repPoint(d), d.eid); return D ? `${D.title} / ${D.line}` : ''; })(), p0[0] ?? '', p0[1] ?? '', p0[2] ?? '', gq ? +gq.lat.toFixed(7) : '', gq ? +gq.lon.toFixed(7) : '', gq ? +gq.h.toFixed(2) : '', gt ? +gt.n.toFixed(3) : '', gt ? +gt.e.toFixed(3) : '', g.len ?? '', g.area ?? '', d.priority || '', d.cause||'', d.method||'', d.startDate || '', d.repairDate||'', d.repairDesc||'', (d.follows || []).map(f => `${f.date} ${f.result}`).join(' / '), d.verifyDate||'', d.verifyResult||'', ms.length, lm ? [lm.date, lm.width != null ? `폭 ${lm.width}mm` : '', lm.length != null ? `길이 ${lm.length}m` : '', lm.area != null ? `면적 ${lm.area}㎡` : ''].filter(Boolean).join(' ') : '', d.owner||'', (d.photos||[]).length, (d.photosAfter||[]).length, last ? last.msg : '', fmtT(d.updatedAt)]); });
   const ws2 = XLSX.utils.aoa_to_sheet(hist);
-  ws2['!cols'] = [13,14,11,24,8,10,10,14,36,11,16,10,14,8,44,8,8,8,13,13,9,15,15,8,8,8,30,30,11,11,30,30,11,30,8,26,16,8,8,40,16].map(w => ({ wch: w }));
+  ws2['!cols'] = [13,14,11,24,8,10,10,14,36,11,16,10,14,8,18,44,8,8,8,13,13,9,15,15,8,8,8,30,30,11,11,30,30,11,30,8,26,16,8,8,40,16].map(w => ({ wch: w }));
   XLSX.utils.book_append_sheet(wb, ws2, '하자 이력');
   const ins = [['부재 위치 (Mark)','Element ID','유형 (Revit)','원인 하자 ID','원인 하자 상태','점검 상태','작업 남음','메모·사유','연결된 하자','최근 변경']];
   sortedMembers().forEach(m => { const it = info(m.eid); (it ? it.tasks : []).forEach(t => ins.push([m.mark, hasRealId(m) ? Number(m.eid) : m.eid, m.type, t.d.id, normSt(t.d.status), t.status, t.open ? '예' : '아니오', t.rec ? (t.rec.note || '') : '', t.rec && t.rec.linked || '', t.rec ? fmtT(t.rec.at) : ''])); });
